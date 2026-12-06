@@ -20,20 +20,10 @@ from ecologits.impacts.llm import compute_llm_impacts, compute_llm_impacts_dag
 from ecologits.model_repository import models
 from ecologits.tracers.utils import PROVIDER_CONFIG_MAP
 
-from llm_impact_demo.catalog import StandIn
+from llm_impact_demo.catalog import HUGGING_FACE, StandIn, internal_provider
+from llm_impact_demo.ranges import Range, as_range
 from llm_impact_demo.sources import model_url, settings_url, zone_url
 
-Range = tuple[float, float]
-
-HUGGING_FACE = "huggingface_hub"
-# text_impacts' hosting-service names, mapped to EcoLogits' internal provider names.
-_INTERNAL_PROVIDER = {
-    "anthropic": "anthropic",
-    "openai": "openai",
-    "google": "google_genai",
-    "mistralai": "mistralai",
-    HUGGING_FACE: HUGGING_FACE,
-}
 FIT_TOKENS = 1000
 CHECK_TOKENS = (37, 537, 4321)
 # The steps of EcoLogits' calculation the page itemizes, each for one request.
@@ -72,13 +62,6 @@ class Estimate:
     water_l: Range
 
 
-def as_range(value: Any) -> Range:
-    """EcoLogits gives a float, or a range with ``min`` and ``max``."""
-    if hasattr(value, "min") and hasattr(value, "max"):
-        return (float(value.min), float(value.max))
-    return (float(value), float(value))
-
-
 def reported(impacts: Any, name: str) -> Estimate:
     """The three figures the page shows, from EcoLogits' answer for one request."""
     if impacts.errors:
@@ -93,10 +76,6 @@ def _single(value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"EcoLogits gave {value!r} where the page expects a single figure")
     return value
-
-
-def internal_provider(stand_in: StandIn) -> str:
-    return _INTERNAL_PROVIDER[stand_in.provider]
 
 
 def find_model(stand_in: StandIn) -> Any:

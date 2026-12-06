@@ -8,23 +8,22 @@ from types import SimpleNamespace
 import pytest
 
 from llm_impact_demo import estimates
-from llm_impact_demo.catalog import StandIn
+from llm_impact_demo.catalog import StandIn, internal_provider
 from llm_impact_demo.estimates import (
     STEP_NAMES,
     Estimate,
-    as_range,
     check_place,
     describe_stand_in,
     describe_zone,
     estimate,
     find_model,
     image_model_names,
-    internal_provider,
     parameters,
     reported,
     step_lines,
     steps,
 )
+from llm_impact_demo.ranges import as_range
 
 GPT_4O = StandIn("GPT-4o", "openai", "gpt-4o")
 LLAMA_8B = StandIn("Llama 3.1 8B Instruct", "huggingface_hub", "meta-llama/Meta-Llama-3.1-8B-Instruct")

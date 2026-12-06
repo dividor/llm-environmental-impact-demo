@@ -23,7 +23,8 @@ from ecologits.estimations.video import (
 from ecologits.impacts.video import compute_video_impacts_dag
 
 from llm_impact_demo.catalog import VideoRequest
-from llm_impact_demo.estimates import Estimate, as_range, reported
+from llm_impact_demo.estimates import Estimate, reported
+from llm_impact_demo.ranges import as_range
 from llm_impact_demo.sources import PACKAGE, VIDEO_MODELS, video_model_url, video_settings_url
 
 _DATA = json.loads((PACKAGE / VIDEO_MODELS).read_text(encoding="utf-8"))

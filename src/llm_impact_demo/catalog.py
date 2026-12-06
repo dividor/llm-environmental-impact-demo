@@ -41,6 +41,22 @@ class StandIn:
     name: str
 
 
+HUGGING_FACE = "huggingface_hub"
+# text_impacts' hosting-service names, mapped to the provider names EcoLogits uses in its model list.
+_INTERNAL_PROVIDER = {
+    "anthropic": "anthropic",
+    "openai": "openai",
+    "google": "google_genai",
+    "mistralai": "mistralai",
+    HUGGING_FACE: HUGGING_FACE,
+}
+
+
+def internal_provider(stand_in: StandIn) -> str:
+    """The provider EcoLogits' model list files this model under."""
+    return _INTERNAL_PROVIDER[stand_in.provider]
+
+
 @dataclass(frozen=True)
 class Citation:
     label: str

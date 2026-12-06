@@ -34,6 +34,10 @@ npm test
   estimated from and why, and cite the source. Each stand-in is a claim that readers will take as fact.
 - **Rebuild and commit the page.** Run `uv run build-demo` after any change to the data, the catalog or `web/`, and
   commit `outputs/demo/index.html` with it. CI rebuilds the page and fails if it differs.
+- **Record the snapshot.** `data/ecologits_snapshot.json` records what the page was built from: EcoLogits' data
+  and each row's figures. After a change to the catalog, the tasks or the EcoLogits version, read
+  `uv run update-report`, then run `uv run update-report --write-snapshot` and commit the snapshot with the page.
+  CI takes the snapshot again and fails if it differs.
 - **Look at the page.** Check a change at a phone width (390 px) and a desktop width (1440 px). Controls stay at
   least 24 px square and visible text at least 12 px.
 
@@ -62,11 +66,25 @@ When a function is rated bad, split it into smaller named steps rather than addi
 
 - **code-quality:** `uv sync --locked`, then all the pre-commit hooks on every file
 - **tests:** `uv run pytest` and `npm test`, then a check that the page rebuilt from this repository is the
-  committed one, byte for byte
+  committed one, byte for byte, and that the snapshot taken again is the committed one
 - **security-scan:** `pip-audit` on the locked dependencies, `bandit`, and `gitleaks` over the history
 - **sbom:** a CycloneDX bill of materials of the locked dependencies, kept with the run
 
-Dependabot opens monthly update pull requests for Python dependencies and GitHub Actions.
+Dependabot opens monthly update pull requests for Python dependencies and GitHub Actions. It leaves EcoLogits
+alone, because a new EcoLogits changes the page's figures and needs the page rebuilt with it.
+
+`.github/workflows/weekly-update.yml` takes care of EcoLogits. Every Monday, and when started by hand, it runs
+`uv run update-report`:
+
+- **A newer EcoLogits is out:** it installs the release, rebuilds the page, records the new snapshot and opens a
+  pull request from `update/ecologits-X.Y.Z` with the report as its description, then starts CI on that branch.
+  If the page cannot be built with the release, the pull request holds only the new version, and the report says
+  what stops the build. While that branch exists, later runs do not open another.
+- **Anything else needs a look**, such as a source that no longer says what the page says: the run fails, and the
+  report is its summary.
+- **Nothing changed:** the run passes.
+
+The pull request needs the repository setting "Allow GitHub Actions to create and approve pull requests".
 
 ## What stays out of Git
 

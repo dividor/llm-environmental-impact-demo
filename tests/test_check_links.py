@@ -11,13 +11,13 @@ from llm_impact_demo import check_links
 from llm_impact_demo.catalog import IMAGE_MODELS, CheckedSource, CountRule
 from llm_impact_demo.check_links import (
     cloud_problems,
-    fetch,
     image_problem,
     page_links,
     problem,
     source_problem,
     task_problem,
 )
+from llm_impact_demo.fetching import fetch
 from llm_impact_demo.places import CLOUD_LISTS, DATA_CENTERS
 from llm_impact_demo.sources import DOCS, MODEL_LIST, PACKAGE, REPOSITORY
 

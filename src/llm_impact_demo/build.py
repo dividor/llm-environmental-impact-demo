@@ -21,6 +21,7 @@ import tiktoken
 from llm_impact_demo.catalog import (
     CLAIM_SOURCES,
     COMPARISON_SOURCES,
+    HUGGING_FACE,
     IMAGE_MODELS,
     IMAGE_PRICING,
     IMAGE_REQUEST,
@@ -33,14 +34,13 @@ from llm_impact_demo.catalog import (
     DemoModel,
     ImageModel,
     UnestimatedImage,
+    internal_provider,
 )
 from llm_impact_demo.estimates import (
-    HUGGING_FACE,
     check_place,
     describe_stand_in,
     describe_zone,
     image_model_names,
-    internal_provider,
     step_lines,
 )
 from llm_impact_demo.places import CLOUD_LISTS, places, time_zones

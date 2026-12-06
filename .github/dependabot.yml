@@ -13,6 +13,8 @@ updates:
       # Major version updates may change results; they are taken on deliberately
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # The weekly update check brings in a new EcoLogits, with the rebuilt page and a report of what changed
+      - dependency-name: "ecologits"
 
   # GitHub Actions versions
   - package-ecosystem: "github-actions"

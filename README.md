@@ -27,6 +27,29 @@ uv run check-links
 
 This fetches every page the demo links to and stops with an error when one has gone or no longer says what the demo says it does. It covers EcoLogits' documentation and files, the source of each task's token count, each image model's token count on its maker's page, the everyday comparisons (a car's distance, a light bulb's time) and each cloud's list of regions. It needs the network and takes a minute or two.
 
+## Keep it up to date
+
+EcoLogits adds models, drops models and revises its figures with each release, and the pages this one links to change without notice.
+
+```bash
+uv run update-report
+```
+
+This says, in plain English, what changed since the page was last built: models that EcoLogits added, removed or changed, data-center and electricity figures that moved, the rows of the page whose figures moved (before and now), whether the page still builds, whether a newer EcoLogits is out, and which sources failed their check. It names what the page uses and only counts the rest. It exits with 0 when there is nothing to do and with 3 when something needs a look. Add `--skip-source-check` or `--skip-release-check` to leave out the parts that need the network.
+
+It compares against `data/ecologits_snapshot.json`, which records every model, setting and country in EcoLogits' data, and the figures of each row of the page, one entry to a line. To take a new EcoLogits:
+
+```bash
+uv add "ecologits==X.Y.Z"
+uv run build-demo
+uv run update-report
+uv run update-report --write-snapshot
+```
+
+The last command records the present state as the new starting point, once the changes have been read. Commit the page and the snapshot together.
+
+On GitHub, `.github/workflows/weekly-update.yml` does this every Monday. A newer EcoLogits becomes a pull request that holds the rebuilt page and the new snapshot, with the report as its description. A source that fails its check fails the run, and the report is the run's summary.
+
 ## Where things are
 
 | What | Where |
@@ -38,6 +61,7 @@ This fetches every page the demo links to and stops with an error when one has g
 | Links into EcoLogits' documentation and files | `src/llm_impact_demo/sources.py` |
 | The page: template, styles, script and its arithmetic | `web/demo.html`, `demo.css`, `demo.js`, `figures.js` |
 | The build and the source checker | `src/llm_impact_demo/build.py`, `check_links.py` |
+| The update report, and the snapshot it compares against | `src/llm_impact_demo/updates.py`, `data/ecologits_snapshot.json` |
 | The built page | `outputs/demo/index.html` |
 
 ## Tests and checks
@@ -49,7 +73,7 @@ uv run pytest
 npm test
 ```
 
-The Python tests run offline. They include the page's own script, run in Node on the built figures and compared with EcoLogits asked directly. `npm test` checks the page's arithmetic on made-up figures small enough to check by hand; it needs Node.js 22 or newer and installs nothing. CI runs all of these, rebuilds the page and requires it to match the committed one byte for byte, scans the dependencies for known vulnerabilities, and scans the code and history for secrets. See [CONTRIBUTING.md](CONTRIBUTING.md).
+The Python tests run offline. They include the page's own script, run in Node on the built figures and compared with EcoLogits asked directly. `npm test` checks the page's arithmetic on made-up figures small enough to check by hand; it needs Node.js 22 or newer and installs nothing. CI runs all of these, rebuilds the page and requires it to match the committed one byte for byte, does the same for the snapshot, scans the dependencies for known vulnerabilities, and scans the code and history for secrets. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licenses
 

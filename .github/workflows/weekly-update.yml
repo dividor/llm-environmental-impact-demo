@@ -1,0 +1,145 @@
+name: Weekly update check
+
+# Once a week this looks for a newer EcoLogits, checks the page's sources again and writes a report of
+# what changed (`uv run update-report`). The report is the run's summary and is kept with the run.
+#
+# A newer EcoLogits becomes a pull request. It installs the release, rebuilds the page, records the new
+# snapshot and has the report as its description. If the page cannot be built with the new release, the
+# pull request is still opened, and the report says what stops the build.
+#
+# Anything else that needs a person, such as a source that no longer says what the page says, fails the run.
+#
+# Opening the pull request needs the repository setting "Allow GitHub Actions to create and approve pull
+# requests" (Settings, Actions, General, Workflow permissions).
+
+on:
+  schedule:
+    # Mondays at 06:17 UTC
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+# The workflow token only reads the repository; the job asks for what it needs itself.
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      # Push the update branch, open its pull request and start CI on it.
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPORT: outputs/update-report.md
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install the project
+        run: uv sync --locked
+
+      # Prints the newest release only when it is newer than the installed one.
+      - name: Look for a newer EcoLogits
+        id: release
+        run: |
+          newer="$(uv run update-report --newer-release)"
+          branch="update/ecologits-$newer"
+          pending=false
+          if [ -n "$newer" ] && git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            pending=true
+            echo "::notice::EcoLogits $newer is out, and the branch $branch already holds the update."
+          fi
+          {
+            echo "newer=$newer"
+            echo "branch=$branch"
+            echo "pending=$pending"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install the newer EcoLogits and rebuild the page
+        id: build
+        if: steps.release.outputs.newer != '' && steps.release.outputs.pending == 'false'
+        env:
+          NEWER: ${{ steps.release.outputs.newer }}
+        run: |
+          uv add "ecologits==$NEWER"
+          if uv run build-demo; then
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "built=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The page cannot be built with EcoLogits $NEWER. The report says why."
+          fi
+
+      # The report exits with 3 when something needs a look. Any other failure means it could not be written.
+      - name: Write the report
+        id: report
+        env:
+          PENDING: ${{ steps.release.outputs.pending }}
+        run: |
+          options=(--output "$REPORT")
+          if [ "$PENDING" = true ]; then
+            # The newer release is already in hand on its branch, so it is not reported again.
+            options+=(--skip-release-check)
+          fi
+          status=0
+          uv run update-report "${options[@]}" || status=$?
+          if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
+            echo "::error::The report could not be written."
+            exit "$status"
+          fi
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the report with the run
+        uses: actions/upload-artifact@v7
+        with:
+          name: update-report
+          path: outputs/update-report.md
+
+      - name: Open a pull request for the newer EcoLogits
+        id: propose
+        if: steps.build.outcome == 'success'
+        env:
+          NEWER: ${{ steps.release.outputs.newer }}
+          BRANCH: ${{ steps.release.outputs.branch }}
+          BUILT: ${{ steps.build.outputs.built }}
+          BASE: ${{ github.ref_name }}
+        run: |
+          description="$RUNNER_TEMP/pull-request.md"
+          if [ "$BUILT" = true ]; then
+            uv run update-report --write-snapshot
+            echo "EcoLogits $NEWER is out. This pull request installs it, rebuilds the page and records the new snapshot. The weekly check wrote the report below. Read it before merging." > "$description"
+          else
+            echo "EcoLogits $NEWER is out, and the page cannot be built with it yet. This pull request only installs the release. The weekly check wrote the report below, which says what stops the build." > "$description"
+          fi
+          echo >> "$description"
+          cat "$REPORT" >> "$description"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$BRANCH"
+          git add pyproject.toml uv.lock outputs/demo/index.html data/ecologits_snapshot.json
+          git commit --message "build(deps): update EcoLogits to $NEWER"
+          git push origin "$BRANCH"
+          gh pr create --base "$BASE" --head "$BRANCH" --title "build(deps): update EcoLogits to $NEWER" \
+            --body-file "$description"
+          # A pull request that a workflow opens does not start CI by itself, so CI is started here.
+          gh workflow run ci.yml --ref "$BRANCH"
+
+      - name: Fail when something else needs a look
+        if: steps.report.outputs.status != '0' && steps.propose.outcome != 'success'
+        run: |
+          echo "::error::Something needs a look. The report is this run's summary."
+          exit 1
