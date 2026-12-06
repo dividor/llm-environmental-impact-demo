@@ -34,7 +34,6 @@ from __future__ import annotations
 import html
 import re
 import sys
-from functools import cache
 from urllib.parse import urldefrag, urljoin
 
 import requests
@@ -48,6 +47,7 @@ from llm_impact_demo.build import (
     unestimated_sources,
 )
 from llm_impact_demo.catalog import CheckedSource, CountRule, ImageModel
+from llm_impact_demo.fetching import fetch
 from llm_impact_demo.places import CLOUD_LISTS, DATA_CENTERS
 from llm_impact_demo.sources import DOCS, PACKAGE, REPOSITORY
 
@@ -58,22 +58,12 @@ _RAW = "https://raw.githubusercontent.com/mlco2/ecologits"
 _CALCULATOR = "mlco2/ecologits-calculator"
 _PRESET = re.compile(rf"^https://github\.com/{_CALCULATOR}/blob/(?P<commit>[0-9a-f]{{40}})/(?P<path>.+)$")
 _TAG = re.compile(r"<[^>]+>")
-_TIMEOUT_SECONDS = 30
 
 
 def page_links() -> list[str]:
     """Every link to EcoLogits' site or repository in the built page, each once."""
     found = _LINK.findall(OUTPUT.read_text(encoding="utf-8"))
     return sorted({link for link in found if link == DOCS or link.startswith((f"{DOCS}/", f"{REPOSITORY}/"))})
-
-
-@cache
-def fetch(url: str) -> bytes:
-    if not url.startswith("https://"):
-        raise ValueError(f"Only https links are fetched, and this is not one: {url}")
-    response = requests.get(url, headers={"User-Agent": "link-check"}, timeout=_TIMEOUT_SECONDS)
-    response.raise_for_status()
-    return response.content
 
 
 def _file_problem(tag: str, path: str, lines: str) -> str | None:
@@ -201,7 +191,8 @@ def cloud_problems() -> list[tuple[str, str]]:
     return problems
 
 
-def main() -> None:
+def find_problems() -> tuple[list[tuple[str, str]], list[str]]:
+    """Every source that has a problem, as (the source, what is wrong), and a line on each group checked."""
     links = page_links()
     problems = [(link, found) for link in links if (found := problem(link))]
     tasks = task_sources()
@@ -215,15 +206,25 @@ def main() -> None:
     unestimated = unestimated_sources()
     problems += [(source.label, found) for source in unestimated if (found := source_problem(source))]
     problems += cloud_problems()
+    checked = [
+        f"Checked {len(links)} EcoLogits links on {OUTPUT.name}",
+        f"Checked {len(tasks)} links to the sources of the tasks' token counts",
+        f"Checked {len(images)} links to the sources of the image models' token counts",
+        f"Checked {len(comparisons)} links to the sources of the everyday comparisons",
+        f"Checked {len(claims)} links to the sources of what the page says about images",
+        f"Checked {len(unestimated)} image models with no estimate against their makers' prices",
+        f"Checked {len(DATA_CENTERS)} countries against {len(CLOUD_LISTS)} lists of cloud regions",
+    ]
+    return problems, checked
+
+
+def main() -> None:
+    problems, checked = find_problems()
     for link, found in problems:
         print(f"FAIL {link}\n     {found}")
-    print(f"Checked {len(links)} EcoLogits links on {OUTPUT.name}: {len(problems)} failed")
-    print(f"Checked {len(tasks)} links to the sources of the tasks' token counts")
-    print(f"Checked {len(images)} links to the sources of the image models' token counts")
-    print(f"Checked {len(comparisons)} links to the sources of the everyday comparisons")
-    print(f"Checked {len(claims)} links to the sources of what the page says about images")
-    print(f"Checked {len(unestimated)} image models with no estimate against their makers' prices")
-    print(f"Checked {len(DATA_CENTERS)} countries against {len(CLOUD_LISTS)} lists of cloud regions")
+    for line in checked:
+        print(line)
+    print(f"{len(problems)} failed")
     if problems:
         sys.exit(1)
 

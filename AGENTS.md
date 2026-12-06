@@ -20,6 +20,10 @@ data, `src/llm_impact_demo/`, `data/` and `web/`.
 - **Write for a first-time reader.** Full sentences, everyday words, US spelling, and every sentence or line of
   visible text starts with a capital letter. Label a control by what it really does.
 - **Rebuild and commit the page** with any change that affects it. CI requires the committed page to match.
+- **Record the snapshot with it.** Read `uv run update-report`, then run `uv run update-report --write-snapshot`
+  and commit `data/ecologits_snapshot.json` with the page. Never edit the snapshot by hand.
+- **A new EcoLogits arrives by the weekly workflow's pull request**, with the report of what changed. Read the
+  report, and tell the owner which rows moved, before merging it.
 - **Verify before calling it done.** Run all pre-commit hooks, `uv run pytest` and `npm test`. For a change to the
   page, open it at 390 px and 1440 px wide and look. Controls stay at least 24 px square, text at least 12 px.
 - **No suppression comments, exclusions or ignored checks** to get a change through. No fallbacks: fail loudly.

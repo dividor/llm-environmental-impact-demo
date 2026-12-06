@@ -6,6 +6,11 @@
   at 1.92 liters each, instead of how long one dog takes to drink it.
 - Move the everyday units (light-bulb time, car distance, drops to buckets, brain power, cow gas and golden
   retrievers) from the page's script into `web/figures.js`, and test each of them in Node.
+- Add `uv run update-report`, which says what changed since the page was last built: models EcoLogits added,
+  removed or changed, figures that moved, whether a newer EcoLogits is out and which sources failed their check.
+- Record what the page was built from in `data/ecologits_snapshot.json`, which CI checks.
+- Add a weekly workflow that opens a pull request with the rebuilt page and the report when a newer EcoLogits
+  is out, and fails when a source of the page no longer says what the page says.
 
 ## 0.1.0
 

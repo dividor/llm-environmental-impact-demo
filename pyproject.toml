@@ -15,6 +15,7 @@ dependencies = [
 [project.scripts]
 build-demo = "llm_impact_demo.build:main"
 check-links = "llm_impact_demo.check_links:main"
+update-report = "llm_impact_demo.updates:main"
 
 [dependency-groups]
 dev = [
