@@ -209,13 +209,17 @@ class VideoRequest:
     seconds: int
 
 
+# Eight seconds at 1280 by 720 pixels is the video that the study behind EcoLogits' method compares
+# the models on (CLAIM_SOURCES["video_study"]). EcoLogits' data lists a set of lengths for each model,
+# and the page shows the models whose set holds this one. A maker may sell other lengths than
+# EcoLogits lists: it lists 10 seconds for Veo 3, which Google sold in clips of 4, 6 or 8 seconds.
 VIDEO_REQUEST = VideoRequest(
     id="video",
-    label="10-second video",
-    plural="10-second videos",
-    prompt="A ten-second video of waves rolling onto a beach at sunset.",
+    label="8-second video",
+    plural="8-second videos",
+    prompt="An eight-second video of waves rolling onto a beach at sunset.",
     resolution="1280x720",
-    seconds=10,
+    seconds=8,
 )
 
 # Every video model in EcoLogits' data, as (the name readers know it by, who makes it).
@@ -507,7 +511,7 @@ COMPARISON_SOURCES: dict[str, CheckedSource] = {
     "cow": CheckedSource(
         "UC Davis",
         "https://www.ucdavis.edu/food/news/making-cattle-more-sustainable",
-        (r"a single cow will belch about 220 pounds of methane", r"28 times more potent"),
+        (r"a single cow will belch about 220 pounds of methane",),
     ),
     "cow_other_end": CheckedSource(
         "Dressler et al., 2024",
@@ -515,6 +519,19 @@ COMPARISON_SOURCES: dict[str, CheckedSource] = {
         # Tags are read as spaces, so the 4 of the paper's CH4 stands apart.
         (r"Only 1% to 3% of the total CH ?4 produced is released by flatus",),
         read_from="https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10872685/fullTextXML",
+    ),
+    # The IPCC corrected its table of warming potentials on 7 October 2025. The corrected table is
+    # only in its file of errata, a PDF, so readers are sent to the page that offers the file.
+    "cow_warming": CheckedSource(
+        "IPCC, 2025",
+        "https://www.ipcc.ch/report/ar6/wg1/about/errata/",
+        (
+            r"Following a calculation error, Table.7\.15 should read as below",
+            # The row for methane that doesn't come from fossil fuels: its lifetime, its radiative
+            # efficiency, its warming over 20 years, then over 100 years. The file runs cells together.
+            r"CH4-non fossil ?11\.8 ± 1\.8 ?5\.5 ± 1\.1 \xd710.4 ?74\.7 ± 24\.3 ?25\.3 ± 10\.4",
+        ),
+        read_from="https://www.ipcc.ch/report/ar6/wg1/downloads/report/IPCC_AR6_WGI_Errata.pdf",
     ),
     "dog": CheckedSource(
         "American Kennel Club",
@@ -528,9 +545,25 @@ COMPARISON_SOURCES: dict[str, CheckedSource] = {
     ),
 }
 
-# What the page says about images, beyond the token counts: each statement with the page it rests on.
-# The page links to these by name, as ``{{LINK:claim_<name>}}``.
+# What the page states as fact beyond its figures, about images, video and hidden thinking: each
+# statement with the page it rests on. The page links to these by name, as ``{{LINK:claim_<name>}}``.
 CLAIM_SOURCES: dict[str, CheckedSource] = {
+    "video_study": CheckedSource(
+        "Jegham et al., 2026: the study behind EcoLogits' method for video",
+        "https://arxiv.org/abs/2607.04553",
+        (r"energy cost of generating a single 8-second 720p video",),
+        read_from="https://arxiv.org/html/2607.04553",
+    ),
+    "gemini_thinking": CheckedSource(
+        "Google: thinking in its Gemini models",
+        "https://aistudio.google.com/docs/thinking",
+        (r"Gemini models engage in dynamic thinking by default",),
+    ),
+    "nano_banana_2_lite_speed": CheckedSource(
+        "Google: how fast Nano Banana 2 Lite answers",
+        f"{_GOOGLE_MODEL_PAGES}/gemini-3.1-flash-lite-image",
+        (r"Sub-2 second end-to-end latency",),
+    ),
     "ecologits_upcoming": CheckedSource(
         "EcoLogits: its methods, and the ones still to come",
         docs_url("methodology/"),

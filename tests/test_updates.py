@@ -171,7 +171,9 @@ def test_the_page_has_a_row_for_every_text_image_and_video_model(snapshot, page_
     image = snapshot["page"]["image/estimated/gpt-image-2.6-low"]
     assert image["label"] == "GPT-Image-2.6 (low quality)"
     assert image["request"] == "One image (824 tokens)"
-    assert snapshot["page"]["video/klingai/kling-v2.6"]["request"] == "10-second video"
+    assert snapshot["page"]["video/klingai/kling-v3"]["request"] == "8-second video"
+    # At 8 seconds the page has no row for a model EcoLogits lists at 5 and 10 seconds only.
+    assert "video/klingai/kling-v2.6" not in snapshot["page"]
 
 
 def test_two_rows_of_the_page_with_the_same_id_stop_the_snapshot(monkeypatch):

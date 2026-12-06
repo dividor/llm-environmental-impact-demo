@@ -36,37 +36,40 @@ const demoFigures = zones => {
 
   // ---- Reading EcoLogits' figures
   // One step of the estimate for one of the models this one is estimated as. The build stored
-  // each step as a straight line: its value at zero tokens and its increase per token.
-  function step(model, at, end, name, tokens) {
+  // each step as a straight line: its value at zero tokens and its increase per token. A task
+  // that is several requests, such as the answers of a conversation, has the value at zero
+  // tokens once for each request, because EcoLogits gives every request a part that is fixed.
+  function step(model, at, end, name, tokens, calls = 1) {
     const [base, perToken] = model.stand_ins[at].steps[end][name];
-    return base + perToken * tokens;
+    return base * calls + perToken * tokens;
   }
   // One figure in kWh, kg or liters for one of the models this one is estimated as, at the low or
   // high end of EcoLogits' range. Greenhouse gas is the energy times the country's figure for each
   // kWh, plus making the hardware. Water is the energy times the country's figure, plus cooling.
-  function reading(model, at, end, zone, measure, tokens) {
-    const energy = step(model, at, end, 'energy_kwh', tokens);
+  function reading(model, at, end, zone, measure, tokens, calls = 1) {
+    const energy = step(model, at, end, 'energy_kwh', tokens, calls);
     if (measure === 'energy') return energy;
     const grid = zones[zone === DEFAULT_ZONE ? model.stand_ins[at].default_zone : zone];
-    if (measure === 'gwp') return step(model, at, end, 'embodied_kg', tokens) + energy * grid.gwp_kg_per_kwh;
-    return step(model, at, end, 'cooling_l', tokens) + energy * grid.water_l_per_kwh;
+    if (measure === 'gwp') return step(model, at, end, 'embodied_kg', tokens, calls) + energy * grid.gwp_kg_per_kwh;
+    return step(model, at, end, 'cooling_l', tokens, calls) + energy * grid.water_l_per_kwh;
   }
   // The lowest and highest estimate across the models this one is estimated as, in Wh, grams or mL.
-  function estimate(model, zone, measure, tokens) {
+  // `tokens` is every output token of the task, and `calls` the number of requests they are spread over.
+  function estimate(model, zone, measure, tokens, calls = 1) {
     const found = {low: Infinity, high: -Infinity, lowAt: 0, highAt: 0};
     model.stand_ins.forEach((standIn, at) => {
-      const low = reading(model, at, 'low', zone, measure, tokens) * 1000;
-      const high = reading(model, at, 'high', zone, measure, tokens) * 1000;
+      const low = reading(model, at, 'low', zone, measure, tokens, calls) * 1000;
+      const high = reading(model, at, 'high', zone, measure, tokens, calls) * 1000;
       if (low < found.low) Object.assign(found, {low, lowAt: at});
       if (high > found.high) Object.assign(found, {high, highAt: at});
     });
     return found;
   }
   // Each total split into its parts, for the lowest and the highest estimate.
-  function split(model, zone, measure, tokens) {
-    const total = estimate(model, zone, measure, tokens);
+  function split(model, zone, measure, tokens, calls = 1) {
+    const total = estimate(model, zone, measure, tokens, calls);
     const ends = [[total.lowAt, total.low], [total.highAt, total.high]].map(([at, sum], which) => {
-      const part = name => step(model, at, ENDS[which], name, tokens) * 1000;
+      const part = name => step(model, at, ENDS[which], name, tokens, calls) * 1000;
       if (measure === 'energy') {
         const server = part('server_kwh');
         if (model.video) return [server, sum - server];
@@ -93,12 +96,16 @@ const demoFigures = zones => {
     [Infinity, 10000, 'buckets', 'bucket']];
   // The US EPA's average gasoline car emits about 400 grams of CO2 a mile.
   const GRAMS_PER_METER = 400 / 1609.344;
-  // One cow belches about 220 pounds of methane a year, and methane warms the air 28 times as much as
-  // CO2 (UC Davis, 2019). Another 1 to 3 percent of a cow's methane leaves from its other end (Dressler
-  // et al., Translational Animal Science, 2024), counted here as 2 percent. In all a cow gives off
-  // about 224 pounds a year, 2,851 kg of CO2e, so one gram takes a cow about 11 seconds.
+  // One cow belches about 220 pounds of methane a year (UC Davis, 2019). Another 1 to 3 percent of
+  // the methane of a cow's digestion leaves from its other end (Dressler et al., Translational Animal
+  // Science, 2024), counted here as 2 percent: about 224 pounds a year in all. Counted over 100 years,
+  // methane that doesn't come from fossil fuels warms the air 25.3 times as much as the same weight
+  // of CO2 (IPCC, Sixth Assessment Report, Working Group I, Table 7.15 as corrected on 7 October
+  // 2025). That makes 2,576 kg of CO2e a year, so one gram takes a cow about 12 seconds.
   const COW_OTHER_END_SHARE = 0.02;
-  const COW_SECONDS_PER_GRAM = 365 * 86400 / (220 / (1 - COW_OTHER_END_SHARE) * 453.59237 * 28);
+  const METHANE_WARMING_OVER_100_YEARS = 25.3;
+  const COW_SECONDS_PER_GRAM = 365 * 86400
+    / (220 / (1 - COW_OTHER_END_SHARE) * 453.59237 * METHANE_WARMING_OVER_100_YEARS);
   // An adult dog needs about one ounce of water a day for each pound it weighs, and a golden retriever
   // weighs 55 to 75 pounds (American Kennel Club). A 65-pound dog needs 65 US fluid ounces a day,
   // 1.92 liters. So water is counted in golden retrievers: how many would drink that much in a day.

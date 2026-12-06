@@ -1,13 +1,12 @@
-"""The places the page offers for where a model runs, and how it finds the reader's own.
+"""The places whose electricity the page offers for where a model runs.
 
 EcoLogits has electricity figures for more than 200 countries and territories,
 and for the world as a whole. A model can only run where there is a data
 center to run it, so the page offers the world average and the countries
 where Amazon Web Services, Microsoft Azure or Google Cloud lists a region
 that is open today. It names them as the Unicode CLDR does in English (read
-through Babel), and starts on the reader's own country when it is one of
-them. It works that out from the time zone the reader's device is set to, so
-nothing is sent anywhere.
+through Babel). The page starts on the world average, because it doesn't know
+which data center answers a request.
 """
 
 from __future__ import annotations
@@ -118,22 +117,3 @@ def places() -> list[tuple[str, str]]:
     names = Locale("en").territories
     countries = [(code, names[short]) for code, short in _two_letter_codes().items()]
     return [(WORLD, WORLD_LABEL), *sorted(countries, key=lambda place: _sort_key(place[1]))]
-
-
-def time_zones() -> dict[str, list[str]]:
-    """Each offered country's time zones, by EcoLogits' code, under every name a browser may give them.
-
-    Browsers report some zones by an older name, such as Asia/Calcutta for
-    Asia/Kolkata, so a zone is listed under its current name and its older ones.
-    """
-    codes = {short: code for code, short in _two_letter_codes().items()}
-    zones = get_global("zone_territories")
-    country_of = {zone: codes[short] for zone, short in zones.items() if short in codes}
-    for old, new in get_global("zone_aliases").items():
-        for known, other in ((old, new), (new, old)):
-            if known in country_of:
-                country_of.setdefault(other, country_of[known])
-    found: dict[str, list[str]] = {}
-    for zone, code in sorted(country_of.items()):
-        found.setdefault(code, []).append(zone)
-    return found

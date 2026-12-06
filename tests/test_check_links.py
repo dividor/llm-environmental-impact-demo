@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import zlib
 from importlib.metadata import version
 
 import pytest
@@ -13,6 +14,7 @@ from llm_impact_demo.check_links import (
     cloud_problems,
     image_problem,
     page_links,
+    pdf_words,
     problem,
     source_problem,
     task_problem,
@@ -120,6 +122,52 @@ def test_a_source_is_read_from_its_other_address_when_it_has_one(monkeypatch):
     source = CheckedSource("A study", "https://example.org/study", (r"400 grams",), "https://example.org/raw")
     _pages(monkeypatch, {"https://example.org/raw": b"400 grams"})
     assert source_problem(source) is None
+
+
+def _pdf(*streams: tuple[bytes, bytes]) -> bytes:
+    """A made-up PDF. Each stream is (its settings, what it holds), compressed when its settings say so."""
+    parts = [b"%PDF-1.7\n"]
+    for number, (settings, content) in enumerate(streams, start=1):
+        held = zlib.compress(content) if b"/FlateDecode" in settings else content
+        parts.append(b"%d 0 obj\n<< %s /Length %d >>\nstream\n" % (number, settings, len(held)))
+        parts.append(held + b"\nendstream\nendobj\n")
+    return b"".join(parts) + b"%%EOF\n"
+
+
+_TABLE = b"BT (CH4-non fossil) Tj (25.3 \\261 10.4) Tj ET"
+
+
+def test_a_pdfs_words_are_the_strings_its_pages_draw():
+    words = pdf_words(_pdf((b"/Filter /FlateDecode", _TABLE)))
+    assert words == "CH4-non fossil25.3 ± 10.4"
+
+
+def test_a_pdfs_escapes_are_read_as_the_characters_they_stand_for():
+    drawn = b"(a \\(b\\) c\\\\d) Tj (e\\nf \\327 2) Tj"
+    assert pdf_words(_pdf((b"/Filter /FlateDecode", drawn))) == "a (b) c\\de\nf \u00d7 2"
+
+
+def test_each_stream_of_a_pdf_is_read_apart_from_its_pictures_and_what_is_not_compressed():
+    body = _pdf(
+        (b"/Filter /FlateDecode", b"(Page one) Tj"),
+        (b"/Subtype /Image /Filter /FlateDecode", b"(not words)"),
+        (b"", b"(not compressed)"),
+        (b"/Filter /FlateDecode", b"(Page two) Tj"),
+    )
+    assert pdf_words(body) == "Page one Page two"
+
+
+def test_a_source_that_is_a_pdf_is_read_for_its_words(monkeypatch):
+    source = CheckedSource(
+        "A table",
+        "https://example.org/errata/",
+        (r"CH4-non fossil ?25\.3 ± 10\.4",),
+        "https://example.org/errata.pdf",
+    )
+    _pages(monkeypatch, {source.read_from: _pdf((b"/Filter /FlateDecode", _TABLE))})
+    assert source_problem(source) is None
+    _pages(monkeypatch, {source.read_from: _pdf((b"/Filter /FlateDecode", b"(CH4-non fossil) Tj (27.0) Tj"))})
+    assert source_problem(source).startswith("the page no longer says")
 
 
 def test_an_image_models_count_must_be_in_its_own_section_of_the_page(monkeypatch):

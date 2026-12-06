@@ -401,7 +401,8 @@ select:disabled { opacity: .6; cursor: not-allowed; }
   .unit-emoji { grid-row: 1; font-size: 20px; }
   .moves-woof::after { font-size: 12px; }
   .unit-banner .unit-text { grid-column: 1 / -1; }
-  .extras label { flex: 1 1 140px; flex-direction: column; align-items: stretch; gap: 2px; white-space: normal; }
+  /* A setting needs 236px to show "0 extra tokens assumed" in full, so on a phone each takes a row of its own. */
+  .extras label { flex: 1 1 236px; flex-direction: column; align-items: stretch; gap: 2px; white-space: normal; }
   .extras select { flex: none; }
   .table-scroll.tall th, .table-scroll.tall td { padding: 8px; }
   .detail-head { padding: 12px 12px 10px 16px; }

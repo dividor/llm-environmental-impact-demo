@@ -2,7 +2,7 @@
 
 An interactive tour of [EcoLogits](https://ecologits.ai), the open-source Python library that estimates the energy, greenhouse gas emissions and water behind a call to a large language model.
 
-Pick a task (an average answer, an email, a five-page report, an image, a video), how many times it is done and the country where the model runs. The page then shows EcoLogits' estimate for each model as a range, from its lowest result to its highest, with every step of the sum and a link to where each figure can be checked. It also shows two things EcoLogits doesn't do on its own: estimating models it has no figures for, and open models you run yourself.
+Pick a task (an average answer, an email, a chatbot conversation, a five-page report, an image, a video), how many times it is done and the electricity grid to assume. The page then shows a rough estimate from EcoLogits for each model as a range, from its lowest result to its highest, with every step of the sum and a link to where each figure can be checked. It also shows two things EcoLogits doesn't do on its own: estimating models it has no figures for, and open models you run yourself.
 
 > The article this page goes with is not published yet. The page is independent: it is not affiliated with EcoLogits or endorsed by it.
 
@@ -17,7 +17,7 @@ uv run build-demo
 
 This writes `outputs/demo/index.html`, a single file with its figures, fonts, styles and script inside it. Open it in a browser. It loads nothing from anywhere else.
 
-Every figure comes from EcoLogits 0.12.0 when the page is built. The page itself does only arithmetic. EcoLogits' estimate grows in a straight line with the number of output tokens, so the build runs EcoLogits at 0 and 1,000 tokens for each model, checks the line at three more counts, and the page reads the figures for any count off that line. Greenhouse gas and water also depend on the country, so the build checks the page's sum against EcoLogits for every model in every country it offers, and stops if any differs.
+Every figure comes from EcoLogits 0.12.0 when the page is built. The page itself does only arithmetic. EcoLogits' estimate grows in a straight line with the number of output tokens, so the build runs EcoLogits at 0 and 1,000 tokens for each model, checks the line at three more counts, and the page reads the figures for any count off that line. A conversation is several requests, so the page reads the line once for each answer and adds the results. Greenhouse gas and water also depend on the country, so the build checks the page's sum against EcoLogits for every model in every country it offers, and stops if any differs.
 
 ## Check the sources
 

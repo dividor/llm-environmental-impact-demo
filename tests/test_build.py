@@ -19,6 +19,7 @@ from llm_impact_demo.build import (
     _round,
     load_requests,
     render,
+    stand_in_seconds,
     task_sources,
     token_pieces,
 )
@@ -60,6 +61,13 @@ def test_each_task_asks_about_the_number_of_tokens_its_source_gives(encoding):
     assert requests[0]["id"] == "average"
     assert all(request["output_tokens"] > 0 for request in requests)
     assert all(request["turns"] for request in requests)
+
+
+def test_each_answer_of_a_task_is_a_request_of_its_own(encoding):
+    requests = {request["id"]: request for request in load_requests(encoding)}
+    assert all(request["calls"] == len(request["turns"]) for request in requests.values())
+    assert requests["average"]["calls"] == 1
+    assert requests["chat"]["calls"] == 3
 
 
 def test_an_example_of_the_wrong_length_stops_the_build(encoding, monkeypatch):
@@ -107,6 +115,41 @@ def test_a_video_has_one_figure_for_each_step(page_data):
     for model in page_data["video_models"]:
         for end in ("low", "high"):
             assert all(per_token == 0 for _, per_token in model["stand_ins"][0]["steps"][end].values())
+
+
+def test_the_page_starts_on_the_world_average_and_reads_no_time_zone(page_data):
+    assert "time_zones" not in page_data
+    page = render(page_data)
+    assert "zone: WORLD," in page
+    assert "timeZone" not in page
+
+
+def test_the_video_is_a_length_veo_is_sold_in(page_data):
+    video = page_data["requests"][-1]
+    assert (video["kind"], video["seconds"]) == ("video", 8)
+    assert "google/veo-3.1" in {model["id"] for model in page_data["video_models"]}
+    # The page's example code asks EcoLogits for the same video.
+    assert f"duration={video['seconds']}," in render(page_data)
+
+
+def test_the_time_a_stand_in_takes_is_worked_out_from_its_own_figures(page_data):
+    lite = next(model for model in page_data["image_models"] if model["label"] == build.SPEED_EXAMPLE)
+    [stand_in] = lite["stand_ins"]
+    base, per_token = stand_in["steps"]["low"]["seconds"]
+    seconds = round(base + per_token * lite["image_tokens"])
+    assert stand_in_seconds(page_data, build.SPEED_EXAMPLE) == f"about {seconds} seconds"
+    assert f"taking about {seconds} seconds to write" in render(page_data)
+
+
+def test_a_stand_in_that_can_be_slower_or_faster_gives_a_range_of_seconds():
+    steps = {"low": {"seconds": [1.0, 0.004]}, "high": {"seconds": [2.0, 0.007]}}
+    data = {"image_models": [{"label": "A model", "image_tokens": 1000, "stand_ins": [{"steps": steps}]}]}
+    assert stand_in_seconds(data, "A model") == "5 to 9 seconds"
+
+
+def test_a_stand_in_the_page_does_not_have_stops_the_build(page_data):
+    with pytest.raises(ValueError, match="0 image models called 'No such model'"):
+        stand_in_seconds(page_data, "No such model")
 
 
 def test_every_link_the_template_asks_for_is_one_the_page_has(page_data):

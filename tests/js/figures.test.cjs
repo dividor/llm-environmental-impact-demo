@@ -39,6 +39,32 @@ test('a step is read off its line at the number of tokens', () => {
   close(figures.step(model, 0, 'high', 'energy_kwh', 0), 0.002);
 });
 
+test('tokens spread over several requests pay the fixed part of a step once for each request', () => {
+  // Three requests: 0.001 kWh at zero tokens for each, plus 0.000002 kWh for each of 500 tokens in all.
+  close(figures.step(model, 0, 'low', 'energy_kwh', 500, 3), 0.004);
+  // One request is what the page assumes when it is told nothing.
+  close(figures.step(model, 0, 'low', 'energy_kwh', 500, 1), figures.step(model, 0, 'low', 'energy_kwh', 500));
+});
+
+test('several requests add up to the same as each one estimated alone', () => {
+  for (const measure of ['energy', 'gwp', 'water']) {
+    const together = figures.estimate(model, 'AAA', measure, 500, 3);
+    const alone = [200, 200, 100].map(tokens => figures.estimate(model, 'AAA', measure, tokens));
+    close(together.low, alone.reduce((sum, each) => sum + each.low, 0));
+    close(together.high, alone.reduce((sum, each) => sum + each.high, 0));
+  }
+  // Low end: 4 Wh of energy, and 0.0003 kg of hardware + 0.004 kWh * 0.5 kg = 2.3 g.
+  close(figures.estimate(model, 'AAA', 'energy', 500, 3).low, 4);
+  close(figures.estimate(model, 'AAA', 'gwp', 500, 3).low, 2.3);
+});
+
+test('the parts of several requests still add up to their total', () => {
+  const {total, low} = figures.split(model, 'AAA', 'energy', 500, 3);
+  close(total.low, 4);
+  // GPUs 0.0004 * 3 + 0.000001 * 500 = 1.7 Wh, servers 0.85 Wh, and what is left of 4 Wh.
+  allClose(low, [1.7, 0.85, 1.45]);
+});
+
 test('energy is the same in every country, and is shown in Wh', () => {
   const home = figures.estimate(model, figures.DEFAULT_ZONE, 'energy', 500);
   const away = figures.estimate(model, 'BBB', 'energy', 500);

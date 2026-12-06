@@ -1,4 +1,4 @@
-"""The countries the page offers, and the time zones it reads the reader's country from."""
+"""The countries the page offers for its electricity grid."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from llm_impact_demo.places import (
     WORLD_LABEL,
     _sort_key,
     places,
-    time_zones,
 )
 
 
@@ -32,23 +31,3 @@ def test_every_country_with_a_cloud_region_is_offered_once():
 
 def test_every_country_names_a_cloud_whose_list_the_page_checks():
     assert {cloud for cloud, _ in DATA_CENTERS.values()} <= set(CLOUD_LISTS)
-
-
-def test_a_time_zone_gives_its_country():
-    zones = time_zones()
-    assert "Europe/Paris" in zones["FRA"]
-    assert "America/New_York" in zones["USA"]
-
-
-def test_a_zone_is_found_under_its_older_name_too():
-    india = time_zones()["IND"]
-    assert "Asia/Kolkata" in india
-    assert "Asia/Calcutta" in india
-
-
-def test_a_time_zone_belongs_to_one_country_only():
-    seen: dict[str, str] = {}
-    for code, zones in time_zones().items():
-        for zone in zones:
-            assert seen.setdefault(zone, code) == code
-    assert set(time_zones()) <= set(DATA_CENTERS)

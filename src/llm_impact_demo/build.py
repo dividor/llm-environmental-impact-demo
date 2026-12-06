@@ -43,7 +43,7 @@ from llm_impact_demo.estimates import (
     image_model_names,
     step_lines,
 )
-from llm_impact_demo.places import CLOUD_LISTS, places, time_zones
+from llm_impact_demo.places import CLOUD_LISTS, places
 from llm_impact_demo.sources import page_links
 from llm_impact_demo.video import (
     check_video_place,
@@ -125,7 +125,7 @@ def comparison_sources() -> list[CheckedSource]:
 
 
 def claim_sources() -> list[CheckedSource]:
-    """The source of each thing the page says about images beyond their token counts."""
+    """The source of each thing the page states as fact beyond its figures."""
     return list(CLAIM_SOURCES.values())
 
 
@@ -166,6 +166,8 @@ def load_requests(encoding: tiktoken.Encoding) -> list[dict[str, Any]]:
                 ],
                 "input_tokens": sum(len(encoding.encode(prompt)) for prompt, _ in turns),
                 "output_tokens": item["tokens"],
+                # Each answer of the example is a request of its own, so a conversation is several.
+                "calls": len(turns),
             }
         )
     return requests
@@ -323,7 +325,6 @@ def build_data() -> dict[str, Any]:
         "tokenizer": TOKENIZER,
         "regions": [{"code": code, "label": label} for code, label in regions],
         "zones": {code: describe_zone(code) for code in codes},
-        "time_zones": time_zones(),
         "requests": [*requests, _image_request(), _video_request()],
         "models": [_model_entry(m) for m in MODELS],
         "image_models": [_image_entry(image) for image in images],
@@ -420,6 +421,25 @@ DISCLAIMER = (
 )
 
 
+# The image model whose stand-in's speed the caveats set beside what its maker says of it.
+SPEED_EXAMPLE = "Nano Banana 2 Lite"
+
+
+def stand_in_seconds(data: dict[str, Any], label: str) -> str:
+    """How long EcoLogits pictures an image model's stand-in taking to write one image's tokens."""
+    found = [model for model in data["image_models"] if model["label"] == label]
+    if len(found) != 1:
+        raise ValueError(f"The page has {len(found)} image models called {label!r}, and the caveats need one")
+    tokens = found[0]["image_tokens"]
+    seconds = [
+        base + per_token * tokens
+        for stand_in in found[0]["stand_ins"]
+        for base, per_token in (stand_in["steps"][end]["seconds"] for end in ("low", "high"))
+    ]
+    low, high = round(min(seconds)), round(max(seconds))
+    return f"about {low} seconds" if low == high else f"{low} to {high} seconds"
+
+
 def render(data: dict[str, Any]) -> str:
     template = (WEB / "demo.html").read_text(encoding="utf-8")
     data_json = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -438,6 +458,7 @@ def render(data: dict[str, Any]) -> str:
         # The world average is on the list too, and is not a country.
         "{{COUNTRY_COUNT}}": str(len(data["regions"]) - 1),
         "{{UNESTIMATED_COUNT}}": str(len(data["unestimated_images"])),
+        "{{NANO_LITE_SECONDS}}": stand_in_seconds(data, SPEED_EXAMPLE),
     }
     page = template
     for placeholder, value in replacements.items():
