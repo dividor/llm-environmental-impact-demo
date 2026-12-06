@@ -881,8 +881,9 @@ if (typeof module !== 'undefined') module.exports = demoFigures;
   const COW_SECONDS_PER_GRAM = 365 * 86400 / (220 / (1 - COW_OTHER_END_SHARE) * 453.59237 * 28);
   // An adult dog needs about one ounce of water a day for each pound it weighs, and a golden retriever
   // weighs 55 to 75 pounds (American Kennel Club). A 65-pound dog needs 65 US fluid ounces a day,
-  // 1.92 liters: 1 mL every 45 seconds.
-  const DOG_SECONDS_PER_ML = 86400 / (65 * 29.5735295625);
+  // 1.92 liters. So water is counted in golden retrievers: how many would drink that much in a day.
+  const DOGS_PER_ML = 1 / (65 * 29.5735295625);
+  const DOG_STEPS = [[Infinity, 1, 'golden retrievers', 'golden retriever']];
   // The banner above the table while Scientific is picked: a picture, how the picture moves, a heading
   // and what the unit is. The stylesheet holds one motion for each name.
   const SCIENTIFIC = {
@@ -953,13 +954,13 @@ if (typeof module !== 'undefined') module.exports = demoFigures;
         said: text => `One cow gives off that amount of greenhouse gases in ${text}`,
       },
       water: {
-        per: DOG_SECONDS_PER_ML, steps: TIME_STEPS, emoji: '🐕', motion: 'woof', shout: 'Woof!',
+        per: DOGS_PER_ML, steps: DOG_STEPS, emoji: '🐕', motion: 'woof', shout: 'Woof!',
         title: 'Thirsty golden retrievers.',
         note: () => [
-          'Each figure is how long one golden retriever takes to drink that much, at 1.9 liters a day (',
+          'Each figure is how many golden retrievers would drink that much in a day, at 1.9 liters each (',
           sourceOf('dog'), ').',
         ],
-        said: text => `Keeps a golden retriever's water bowl filled for ${text}`,
+        said: text => `A day's drinking water for ${text}`,
       },
     },
   };
