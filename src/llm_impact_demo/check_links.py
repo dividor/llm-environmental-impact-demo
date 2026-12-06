@@ -16,16 +16,19 @@ must still open on the count this page expects, and its script must still
 hold the rule this page copied.
 
 Each everyday comparison (a car's distance, a brain's running time) links to
-the page its figure comes from. That page must still give the figure.
+the page its figure comes from. That page must still give the figure. A source
+that is a PDF, such as the IPCC's errata, is read for the words it draws.
 
-The page also says a few things about images beyond their counts, such as
-which models can't make one. Each rests on a page that must still say so.
+The page also states a few things as fact beyond its figures, such as which
+models can't make an image, the video that the study behind EcoLogits' video
+method compares models on, and that some models think by default. Each rests
+on a page that must still say so.
 
 Under the image table the page lists image models it can't estimate, because
 their makers set a price for the image and give no token count. Each maker's
 page of prices must still name the model and price it that way.
 
-The page offers a country as a model's location only where a cloud lists a
+The page offers a country's electricity grid only where a cloud lists a
 region. Each cloud's list must still name the region the page counts on.
 """
 
@@ -34,6 +37,7 @@ from __future__ import annotations
 import html
 import re
 import sys
+import zlib
 from urllib.parse import urldefrag, urljoin
 
 import requests
@@ -58,6 +62,11 @@ _RAW = "https://raw.githubusercontent.com/mlco2/ecologits"
 _CALCULATOR = "mlco2/ecologits-calculator"
 _PRESET = re.compile(rf"^https://github\.com/{_CALCULATOR}/blob/(?P<commit>[0-9a-f]{{40}})/(?P<path>.+)$")
 _TAG = re.compile(r"<[^>]+>")
+# A PDF's compressed streams, each after its settings, and the strings and escapes inside one.
+_PDF_STREAM = re.compile(rb"<<((?:[^>]|>(?!>))*)>>\s*stream\r?\n")
+_PDF_STRING = re.compile(rb"\(((?:\\.|[^\\()])*)\)", re.DOTALL)
+_PDF_ESCAPE = re.compile(rb"\\([0-7]{1,3}|.)", re.DOTALL)
+_PDF_CHARACTERS = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f"}
 
 
 def page_links() -> list[str]:
@@ -161,13 +170,45 @@ def _rule_problem(rule: CountRule, url: str, text: str, words: str) -> str | Non
     return None
 
 
+def _unescaped(found: re.Match[bytes]) -> bytes:
+    """The byte that an escape in a PDF's string stands for: ``\\261`` is the byte 0xB1."""
+    code = found.group(1)
+    return bytes([int(code, 8) & 0xFF]) if code[:1].isdigit() else _PDF_CHARACTERS.get(code, code)
+
+
+def pdf_words(body: bytes) -> str:
+    """The words a PDF draws on its pages, in the order its file holds them.
+
+    A PDF keeps the text of each page in compressed streams, as strings in round brackets. This
+    reads the strings of every stream that isn't a picture, which is enough to find a sentence or a
+    row of a table. Cells of a table come out run together. A PDF that stores its text as glyph
+    numbers gives no words, so a statement checked against it fails and a person takes a look.
+    """
+    drawn = []
+    for found in _PDF_STREAM.finditer(body):
+        settings = found.group(1)
+        if b"/FlateDecode" not in settings or b"/Image" in settings:
+            continue
+        end = body.index(b"endstream", found.end())
+        stream = zlib.decompressobj().decompress(body[found.end() : end])
+        drawn.append(b"".join(_PDF_ESCAPE.sub(_unescaped, text) for text in _PDF_STRING.findall(stream)))
+    # Latin-1 reads every byte, and gives the plus-minus and multiplication signs as the file has them.
+    return b" ".join(drawn).decode("latin-1")
+
+
+def _words(body: bytes) -> str:
+    """The words of a fetched source with single spaces: a web page's without its tags, or a PDF's."""
+    if body.startswith(b"%PDF"):
+        return " ".join(pdf_words(body).split())
+    return " ".join(_TAG.sub(" ", html.unescape(body.decode("utf-8"))).split())
+
+
 def source_problem(source: CheckedSource) -> str | None:
     """What is wrong with the source of a comparison or a statement, or None when it is fine."""
     try:
-        text = html.unescape(fetch(source.read_from or source.url).decode("utf-8"))
+        words = _words(fetch(source.read_from or source.url))
     except requests.RequestException as error:
         return f"could not be fetched: {error}"
-    words = " ".join(_TAG.sub(" ", text).split())
     gone = [said for said in source.says if not re.search(said, words)]
     if gone:
         return f"the page no longer says: {'; '.join(gone)}"
@@ -180,11 +221,10 @@ def cloud_problems() -> list[tuple[str, str]]:
     for key, (keeper, url) in CLOUD_LISTS.items():
         regions = sorted(region for cloud, region in DATA_CENTERS.values() if cloud == key)
         try:
-            text = html.unescape(fetch(url).decode("utf-8"))
+            words = _words(fetch(url))
         except requests.RequestException as error:
             problems.append((url, f"could not be fetched: {error}"))
             continue
-        words = " ".join(_TAG.sub(" ", text).split())
         gone = [region for region in regions if region not in words]
         if gone:
             problems.append((url, f"{keeper}'s list no longer names: {'; '.join(gone)}"))
@@ -211,7 +251,7 @@ def find_problems() -> tuple[list[tuple[str, str]], list[str]]:
         f"Checked {len(tasks)} links to the sources of the tasks' token counts",
         f"Checked {len(images)} links to the sources of the image models' token counts",
         f"Checked {len(comparisons)} links to the sources of the everyday comparisons",
-        f"Checked {len(claims)} links to the sources of what the page says about images",
+        f"Checked {len(claims)} links to the sources of what the page states as fact",
         f"Checked {len(unestimated)} image models with no estimate against their makers' prices",
         f"Checked {len(DATA_CENTERS)} countries against {len(CLOUD_LISTS)} lists of cloud regions",
     ]

@@ -19,8 +19,10 @@ from llm_impact_demo.video import (
     video_steps,
 )
 
-# A model that EcoLogits lists as able to make the page's video: 10 seconds at 1280 by 720.
-KLING = "klingai/kling-v2.6"
+# A model that EcoLogits lists as able to make the page's video: 8 seconds at 1280 by 720.
+KLING = "klingai/kling-v3"
+# A model that EcoLogits lists at 5 and 10 seconds only.
+KLING_BEFORE = "klingai/kling-v2.6"
 
 
 def _request(resolution: str, seconds: int) -> VideoRequest:
@@ -37,7 +39,13 @@ def test_a_model_makes_the_pages_video():
 
 
 def test_a_size_the_model_does_not_list_is_not_made():
-    assert not makes(KLING, _request("123x77", 10))
+    assert not makes(KLING, _request("123x77", 8))
+
+
+def test_a_length_the_model_does_not_list_is_not_made():
+    assert makes(KLING_BEFORE, _request("1280x720", 10))
+    assert not makes(KLING_BEFORE, VIDEO_REQUEST)
+    assert not makes(KLING, _request("1280x720", 10))
 
 
 def test_the_itemized_energy_is_the_energy_ecologits_reports():

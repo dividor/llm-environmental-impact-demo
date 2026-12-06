@@ -18,7 +18,7 @@ texts are in [assets/fonts/](assets/fonts/).
 ## Other Python packages
 
 The build uses [tiktoken](https://github.com/openai/tiktoken) (MIT) to count the tokens of each example answer,
-[Babel](https://github.com/python-babel/babel) (BSD-3-Clause) for country names and time zones from Unicode's CLDR
+[Babel](https://github.com/python-babel/babel) (BSD-3-Clause) for country names from Unicode's CLDR
 data, and [Requests](https://github.com/psf/requests) (Apache-2.0) to fetch the pages the source checker reads.
 None is copied into this repository.
 

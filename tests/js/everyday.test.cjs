@@ -32,14 +32,14 @@ test('golden retrievers are counted however much water there is, never turned in
 
 test('greenhouse gas in Comedy units is how long one cow takes to give off that much', () => {
   // A cow belches 220 pounds of methane a year, which is 98 percent of its methane: 224.49 pounds in
-  // all, 101,826.86 grams. Methane counts 28 times: 2,851,152 grams of CO2e in 31,536,000 seconds,
-  // so 11.06 seconds for each gram.
-  assert.equal(figures.everyday('comedy', 'gwp', 1, 1), '11 seconds');
-  assert.equal(figures.everyday('comedy', 'gwp', 8, 8), '88 seconds');
-  // 9 grams take 99.5 seconds, which is past 90 seconds, so it is written in minutes.
-  assert.equal(figures.everyday('comedy', 'gwp', 9, 9), '1.7 minutes');
+  // all, 101,826.86 grams. Over 100 years methane counts 25.3 times: 2,576,219 grams of CO2e in
+  // 31,536,000 seconds, so 12.24 seconds for each gram.
+  assert.equal(figures.everyday('comedy', 'gwp', 1, 1), '12 seconds');
+  assert.equal(figures.everyday('comedy', 'gwp', 7, 7), '86 seconds');
+  // 8 grams take 97.9 seconds, which is past 90 seconds, so it is written in minutes.
+  assert.equal(figures.everyday('comedy', 'gwp', 8, 8), '1.6 minutes');
   // The higher end picks the unit for both ends.
-  assert.equal(figures.everyday('comedy', 'gwp', 1, 9), '0.18 to 1.7 minutes');
+  assert.equal(figures.everyday('comedy', 'gwp', 1, 8), '0.2 to 1.6 minutes');
 });
 
 test('energy in Comedy units is how long a 20-watt brain runs', () => {

@@ -146,10 +146,10 @@
         emoji: '🐄', motion: 'puff',
         title: 'Measured in cow gas.',
         note: () => [
-          'Each figure is how long one cow takes to burp and pass that amount of greenhouse gases (',
-          sourceOf('cow'), '; ', sourceOf('cow_other_end'), ').',
+          'One cow takes this long to burp and pass that amount of greenhouse gases (',
+          sourceOf('cow'), '; ', sourceOf('cow_other_end'), '; ', sourceOf('cow_warming'), ').',
         ],
-        said: text => `One cow gives off that amount of greenhouse gases in ${text}`,
+        said: text => `One cow gives off that amount of greenhouse gases in ${text}, as methane counted over 100 years`,
       },
       water: {
         emoji: '🐕', motion: 'woof', shout: 'Woof!',
@@ -166,7 +166,8 @@
   const $ = id => document.getElementById(id);
   const state = {
     request: DATA.requests[0],
-    zone: homeCountry(),
+    // The page doesn't know which data center answers, so it starts on the world's average electricity.
+    zone: WORLD,
     thinking: 0,
     times: 10,
     metric: 'energy',
@@ -263,24 +264,23 @@
   function isVideo(request = state.request) {
     return kindOf(request) === 'video';
   }
+  // How many requests a task makes to a model. A text task makes one for each answer of its example,
+  // so a conversation of three answers is three requests. An image or a video is one.
+  function callsFor(model) {
+    return model.image_tokens || isVideo() ? 1 : state.request.calls;
+  }
   // The output tokens a model's estimate is for. An image model's are the tokens its maker counts
-  // for one image. A video has no tokens. Hidden thinking applies to neither.
+  // for one image. A video has no tokens. Hidden thinking applies to neither, and comes before
+  // each answer of a text task.
   function tokensFor(model) {
     if (model.image_tokens) return model.image_tokens;
-    return isVideo() ? 0 : state.request.output_tokens + state.thinking;
+    return isVideo() ? 0 : state.request.output_tokens + state.thinking * state.request.calls;
   }
   function sizeText(request) {
     return `${request.width} by ${request.height} pixels`;
   }
   function videoText(request) {
     return `${request.seconds}-second video, ${sizeText(request)}`;
-  }
-  // The reader's own country, from the time zone their device is set to. Nothing is sent anywhere.
-  // A device set to a zone that belongs to no country, such as UTC, starts on the world average.
-  function homeCountry() {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const found = Object.entries(DATA.time_zones).find(([, zones]) => zones.includes(timeZone));
-    return found ? found[0] : WORLD;
   }
   function homeZone(model) {
     const zones = new Set(model.stand_ins.map(standIn => standIn.default_zone));
@@ -429,12 +429,13 @@
     const {metric, times, zone} = state;
     const rows = tables[kindOf()].map(each => ({
       ...each,
-      now: estimate(each.model, zone, metric, tokensFor(each.model)),
+      now: estimate(each.model, zone, metric, tokensFor(each.model), callsFor(each.model)),
     }));
     // The right-hand end of the bars: the highest estimate in the table for the task picked.
     const max = Math.max(...rows.map(row => row.now.high));
     const [size, unit, one] = tableUnit(metric, max * times);
     $('video-note').hidden = !isVideo();
+    $('image-note').hidden = kindOf() !== 'image';
     $('unestimated').hidden = kindOf() !== 'image';
     $('inferred-key').hidden = !rows.some(each => each.model.kind === 'estimated');
     // The banner that says what the figures are measured in. The others stay in place, unseen.
@@ -523,9 +524,9 @@
   function metaText(model, zone) {
     const {request, thinking, times} = state;
     const home = homeZone(model);
-    let where = " Model location: EcoLogits' default.";
-    if (zone !== DEFAULT_ZONE) where = ` Model location: ${zoneName(zone)}.`;
-    else if (home) where = ` Model location: ${zoneName(home)}, EcoLogits' default.`;
+    let where = " Assumed electricity grid: EcoLogits' default.";
+    if (zone !== DEFAULT_ZONE) where = ` Assumed electricity grid: ${zoneName(zone)}.`;
+    else if (home) where = ` Assumed electricity grid: ${zoneName(home)}, EcoLogits' default.`;
     if (model.video) {
       const sound = model.stand_ins[0].makes_sound ? 'with sound' : 'without sound';
       const videos = times > 1 ? ` These totals are for ${whole(times)} videos.` : '';
@@ -535,9 +536,13 @@
       const images = times > 1 ? ` These totals are for ${whole(times)} images.` : '';
       return `The answer is one image, ${sizeText(request)}${atQuality(model)}, which ${model.maker} counts as ${whole(model.image_tokens)} output tokens.${where}${images}`;
     }
-    const length = `The answer is ${whole(request.output_tokens)} tokens long`;
-    const thought = thinking ? `, after ${whole(thinking)} hidden thinking tokens` : '';
-    const repeated = times > 1 ? ` These totals are for ${whole(times)} answers.` : '';
+    // A conversation's answers are a request each, so their estimates are added up.
+    const {calls} = request;
+    const length = calls > 1
+      ? `The ${whole(calls)} answers are ${whole(request.output_tokens)} tokens long in all, and each is a request of its own`
+      : `The answer is ${whole(request.output_tokens)} tokens long`;
+    const thought = thinking ? `, ${calls > 1 ? 'each ' : ''}after ${whole(thinking)} hidden thinking tokens` : '';
+    const repeated = times > 1 ? ` These totals are for ${whole(times)} ${request.plural}.` : '';
     return `${length}${thought}.${where}${repeated}`;
   }
   function whyParts(model) {
@@ -633,7 +638,7 @@
     });
   }
   // What goes into each part, for the model behind the lowest figure and the one behind the highest.
-  function partNotes(model, key, zone, ends, tokens) {
+  function partNotes(model, key, zone, ends, tokens, calls) {
     const [low, high] = ends;
     const zones = new Set(zone === DEFAULT_ZONE ? ends.map(end => end.default_zone) : [zone]);
     const grid = zones.size === 1 ? [...zones][0] : null;
@@ -648,7 +653,7 @@
     }
     if (key === 'energy') {
       const gpus = [low.steps.gpu_count[0], high.steps.gpu_count[1]];
-      const seconds = [low.steps.low.seconds, high.steps.high.seconds].map(([base, perToken]) => base + perToken * tokens);
+      const seconds = [low.steps.low.seconds, high.steps.high.seconds].map(([base, perToken]) => base * calls + perToken * tokens);
       const time = compared(Math.min(...seconds), Math.max(...seconds), TIME_STEPS);
       return [
         `${span(gpus[0], gpus[1], 3)} ${gpus[1] === 1 ? 'GPU' : 'GPUs'} for ${time}, shared with other requests`,
@@ -659,7 +664,7 @@
     if (key === 'gwp') {
       return [
         grid ? `${figure(DATA.zones[grid].gwp_kg_per_kwh * 1000, 3)} g CO₂e for each kWh (${zoneName(grid)})` : '',
-        `This ${madeBy(model)}'s share of building the ${model.video ? 'server' : 'servers'}`,
+        `${calls > 1 ? "These answers'" : `This ${madeBy(model)}'s`} share of building the ${model.video ? 'server' : 'servers'}`,
       ];
     }
     const cooling = span(low.onsite_water_l_per_kwh[0], high.onsite_water_l_per_kwh[1], 3);
@@ -689,6 +694,7 @@
   function openDetail(model, zone) {
     const {times} = state;
     const tokens = tokensFor(model);
+    const calls = callsFor(model);
     showEstimate(true);
     $('detail-title').textContent = model.image_quality ? `${model.label}, ${model.image_quality} quality` : model.label;
     $('detail-meta').textContent = metaText(model, zone);
@@ -708,7 +714,7 @@
     }
     MEASURE_KEYS.forEach(key => {
       const refs = detail[key];
-      const now = split(model, zone, key, tokens);
+      const now = split(model, zone, key, tokens, calls);
       const {low, high, lowAt, highAt} = now.total;
       const ends = [model.stand_ins[lowAt], model.stand_ins[highAt]];
       const [size, unit] = unitFor(key, high * times);
@@ -719,7 +725,7 @@
       const borrowed = model.stand_ins.length > 1;
       refs.heads[1].textContent = borrowed ? `Lowest: as ${ends[0].label}` : 'Lowest';
       refs.heads[2].textContent = borrowed ? `Highest: as ${ends[1].label}` : 'Highest';
-      const notes = partNotes(model, key, zone, ends, tokens);
+      const notes = partNotes(model, key, zone, ends, tokens, calls);
       // Three figures, so the parts visibly add up to the total.
       const shown = values => values.map(value => figure(value * times / size, 3));
       refs.body.replaceChildren(
@@ -771,7 +777,9 @@
       );
     } else {
       $('question-meta').replaceChildren(
-        make('strong', '', `${whole(request.output_tokens)} tokens of answer. `),
+        make('strong', '', request.calls > 1
+          ? `${whole(request.output_tokens)} tokens of answer, in ${whole(request.calls)} requests. `
+          : `${whole(request.output_tokens)} tokens of answer. `),
         ...request.basis.map(part => (typeof part === 'string' ? part : sourceLink(part.text, part.url))),
       );
       $('chat').replaceChildren(...request.turns.flatMap(turnNodes));

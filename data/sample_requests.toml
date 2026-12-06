@@ -9,7 +9,8 @@
 # The turns are an example of an answer of that length, written for this page:
 # no model was called. The build counts their tokens and stops if they don't
 # add up to `tokens` (or to `shown_tokens`, where only part of a long answer
-# is shown).
+# is shown). Each turn is one request to the model, so a task with three turns
+# is estimated as three requests and their estimates are added up.
 
 [[request]]
 id = "average"
@@ -90,7 +91,7 @@ basis = [
   { text = "Mistral's study of Le Chat", url = "https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai" },
   " also reports on a 400-token response.",
 ]
-example = "An example conversation written for this page. Its three answers add up to 400 tokens."
+example = "An example conversation written for this page. Its three answers add up to 400 tokens. Each answer is a request of its own, so the page adds up three estimates."
 
 [[request.turn]]
 prompt = "I have chicken thighs, rice and a bag of frozen peas. What can I cook tonight?"
