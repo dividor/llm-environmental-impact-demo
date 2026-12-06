@@ -83,7 +83,60 @@ const demoFigures = zones => {
     return {total, low: ends[0], high: ends[1]};
   }
 
-  return {DEFAULT_ZONE, figure, whole, span, compared, listed, niceStep, step, reading, estimate, split};
+  // ---- Everyday comparisons
+  // Other ways to write a figure than in Wh, grams and mL. Each list of units is
+  // [use below this amount, size of one, plural, singular].
+  const TIME_STEPS = [[90, 1, 'seconds', 'second'], [5400, 60, 'minutes', 'minute'], [172800, 3600, 'hours', 'hour'],
+    [63072000, 86400, 'days', 'day'], [Infinity, 31536000, 'years', 'year']];
+  const ROAD_STEPS = [[1, 0.01, 'centimeters', 'centimeter'], [1000, 1, 'meters', 'meter'], [Infinity, 1000, 'kilometers', 'kilometer']];
+  const WATER_STEPS = [[10, 0.05, 'drops', 'drop'], [500, 5, 'teaspoons', 'teaspoon'], [25000, 250, 'glasses', 'glass'],
+    [Infinity, 10000, 'buckets', 'bucket']];
+  // The US EPA's average gasoline car emits about 400 grams of CO2 a mile.
+  const GRAMS_PER_METER = 400 / 1609.344;
+  // One cow belches about 220 pounds of methane a year, and methane warms the air 28 times as much as
+  // CO2 (UC Davis, 2019). Another 1 to 3 percent of a cow's methane leaves from its other end (Dressler
+  // et al., Translational Animal Science, 2024), counted here as 2 percent. In all a cow gives off
+  // about 224 pounds a year, 2,851 kg of CO2e, so one gram takes a cow about 11 seconds.
+  const COW_OTHER_END_SHARE = 0.02;
+  const COW_SECONDS_PER_GRAM = 365 * 86400 / (220 / (1 - COW_OTHER_END_SHARE) * 453.59237 * 28);
+  // An adult dog needs about one ounce of water a day for each pound it weighs, and a golden retriever
+  // weighs 55 to 75 pounds (American Kennel Club). A 65-pound dog needs 65 US fluid ounces a day,
+  // 1.92 liters. So water is counted in golden retrievers: how many would drink that much in a day.
+  const DOGS_PER_ML = 1 / (65 * 29.5735295625);
+  const DOG_STEPS = [[Infinity, 1, 'golden retrievers', 'golden retriever']];
+  // For each set of units the page offers and each measure: what one Wh, gram or mL comes to (`per`),
+  // and the units to count that in. The page's script holds the banner and the sentence for each.
+  const EVERYDAY = {
+    real: {
+      // A 100-watt bulb runs for 36 seconds on 1 Wh.
+      energy: {per: 36, steps: TIME_STEPS},
+      gwp: {per: 1 / GRAMS_PER_METER, steps: ROAD_STEPS},
+      water: {per: 1, steps: WATER_STEPS},
+    },
+    comedy: {
+      // A human brain runs on about 20 watts (Balasubramanian, PNAS, 2021): 180 seconds on 1 Wh.
+      energy: {per: 180, steps: TIME_STEPS},
+      gwp: {per: COW_SECONDS_PER_GRAM, steps: TIME_STEPS},
+      water: {per: DOGS_PER_ML, steps: DOG_STEPS},
+    },
+  };
+  // The unit a column of figures is written in, picked from one amount of Wh, grams or mL:
+  // [how many Wh, grams or mL make one of it, its name, its name for one].
+  function everydayUnit(units, measure, value) {
+    const {per, steps} = EVERYDAY[units][measure];
+    const [, size, plural, singular] = steps.find(([limit]) => value * per < limit);
+    return [size / per, plural, singular];
+  }
+  // A range of Wh, grams or mL written in everyday units, as "2 to 3 minutes".
+  function everyday(units, measure, low, high) {
+    const {per, steps} = EVERYDAY[units][measure];
+    return compared(low * per, high * per, steps);
+  }
+
+  return {
+    DEFAULT_ZONE, TIME_STEPS, figure, whole, span, compared, listed, niceStep, step, reading, estimate, split,
+    everydayUnit, everyday,
+  };
 };
 // Node's test runner loads this file as a module. A browser has no `module` and skips this line.
 if (typeof module !== 'undefined') module.exports = demoFigures;
