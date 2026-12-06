@@ -1,0 +1,187 @@
+# The tasks on the demo page.
+#
+# `tokens` is the length of the answer that EcoLogits is asked about. Each count
+# comes from a published source, which `basis` names and links to. `plural` is
+# the task's name when it is done more than once, as in "10 emails". `basis` is
+# the sentence shown in the task's pop-up: plain text, with a table wherever a
+# link belongs.
+#
+# The turns are an example of an answer of that length, written for this page:
+# no model was called. The build counts their tokens and stops if they don't
+# add up to `tokens` (or to `shown_tokens`, where only part of a long answer
+# is shown).
+
+[[request]]
+id = "average"
+label = "Average answer"
+plural = "average answers"
+tokens = 215
+basis = [
+  "The average answer in ",
+  { text = "LMSYS-Chat-1M", url = "https://arxiv.org/abs/2309.11998" },
+  ", one million real conversations with 25 models, is 214.5 tokens.",
+]
+example = "An example answer of that length, written for this page."
+
+[[request.turn]]
+prompt = "How do I get a red wine stain out of a carpet?"
+answer = """
+Act quickly, because a fresh stain is much easier to lift than a dried one.
+
+1. Blot, don't rub. Press a clean white cloth or paper towel onto the stain to soak up as much wine as you can. Rubbing pushes it deeper into the fibers.
+2. Pour a little cold water on the stain and keep blotting. This dilutes what is left.
+3. Mix one tablespoon of dish soap and one tablespoon of white vinegar into two cups of warm water. Sponge it onto the stain, working from the outside in, and blot with a dry cloth.
+4. Rinse with cold water and blot it dry. Repeat steps 3 and 4 until no more color comes out onto the cloth.
+
+If a mark remains, cover it with baking soda while it is still damp, leave it overnight and vacuum it up in the morning.
+
+Avoid hot water, which can set the stain, and test any cleaner on a hidden corner first. For wool or silk carpets, or a stain that has already dried, a professional cleaner is the safer choice.
+"""
+
+[[request]]
+id = "email"
+label = "Email"
+plural = "emails"
+tokens = 250
+basis = [
+  "This is the count ",
+  { text = "EcoLogits' calculator", url = "https://github.com/mlco2/ecologits-calculator/blob/2c1654a06eb4835ab48e5fa646553c06b3eec066/src/config/scenarios.py#L19-L23" },
+  " uses for “Write an email”.",
+]
+example = "An example email of that length, written for this page."
+
+[[request.turn]]
+prompt = "Write an email to my team moving Thursday's planning meeting to Friday at 10am, and ask them to send agenda items by Wednesday."
+answer = """
+Subject: Planning meeting moved to Friday at 10am
+
+Hi everyone,
+
+I need to move this week's planning meeting from Thursday to Friday at 10am. Two of us are at the client workshop all day on Thursday, and I would rather wait a day than plan the next quarter with half the team missing.
+
+We will meet in the same room as usual, and the video link in the calendar invitation still works for anyone joining from home. I have updated the invitation, so please accept the new time to let me know you can make it.
+
+To make good use of the hour, please send me your agenda items by the end of Wednesday. A line or two on each is enough:
+
+- what you would like to discuss
+- how much time you think it needs
+- anything the rest of us should read beforehand
+- who else needs to be in the room for it
+
+I will put the agenda together on Thursday morning and share it before the end of the day, so that everyone has time to look through it.
+
+If Friday at 10am doesn't work for you, tell me today and I will look for another time that suits the whole team.
+
+Thanks for being flexible, and sorry for the short notice.
+
+Best wishes,
+Sam
+"""
+
+[[request]]
+id = "chat"
+label = "Chatbot conversation"
+plural = "chatbot conversations"
+tokens = 400
+basis = [
+  "This is the count ",
+  { text = "EcoLogits' calculator", url = "https://github.com/mlco2/ecologits-calculator/blob/2c1654a06eb4835ab48e5fa646553c06b3eec066/src/config/scenarios.py#L24-L28" },
+  " uses for “Small conversation with a chatbot”. ",
+  { text = "Mistral's study of Le Chat", url = "https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai" },
+  " also reports on a 400-token response.",
+]
+example = "An example conversation written for this page. Its three answers add up to 400 tokens."
+
+[[request.turn]]
+prompt = "I have chicken thighs, rice and a bag of frozen peas. What can I cook tonight?"
+answer = """
+A one-pan chicken and rice would work well, and it takes about 40 minutes.
+
+1. Season the chicken with salt and pepper and brown it in a little oil in a deep pan, about four minutes on each side. Take it out.
+2. Soften a chopped onion and a clove of garlic in the same pan if you have them.
+3. Stir in one cup of rice, then add two cups of stock or water and a splash of soy sauce.
+4. Put the chicken back on top, cover the pan and simmer gently for 20 minutes.
+5. Scatter the peas over for the last five minutes.
+
+If the rice looks dry before it is cooked, add a few spoonfuls of hot water and put the lid back on.
+
+Let it rest, covered, for a few minutes before serving.
+"""
+
+[[request.turn]]
+prompt = "I don't have any soy sauce. What can I use instead?"
+answer = """
+You can leave it out. The soy sauce is only there for salt and a little depth, so any of these will do the same job:
+
+- Worcestershire sauce, about half as much
+- a stock cube crumbled into the water
+- a teaspoon of salt and a squeeze of lemon at the end
+
+If you have smoked paprika or cumin, a teaspoon stirred in with the rice will add more flavor than the soy sauce would have. Taste the rice just before serving and add a pinch more salt if it needs it, because stock cubes vary a lot.
+"""
+
+[[request.turn]]
+prompt = "How long will the leftovers keep?"
+answer = """
+Cool the leftovers quickly and put them in the fridge within an hour or so of cooking. Cooked rice should not sit at room temperature for long. Kept in a closed container, the dish will be fine for a day, and you should reheat it only once, until it is steaming hot all the way through.
+
+You can also freeze it in portions for up to a month. Defrost it in the fridge overnight and reheat it the same way. If you are not sure how long a container has been in the fridge, it is safer to throw it away than to risk it.
+"""
+
+[[request]]
+id = "report"
+label = "5-page report"
+plural = "5-page reports"
+tokens = 5000
+shown_tokens = 1000
+basis = [
+  "This is the count ",
+  { text = "EcoLogits' calculator", url = "https://github.com/mlco2/ecologits-calculator/blob/2c1654a06eb4835ab48e5fa646553c06b3eec066/src/config/scenarios.py#L29-L33" },
+  " uses for “Write a 5-page report”.",
+]
+example = "An example first page, written for this page about a made-up town. It is 1,000 tokens: one fifth of the report."
+
+[[request.turn]]
+prompt = "Write a five-page report for Millbrook Town Council on whether the public library should open in the evenings."
+answer = """
+Evening Opening Hours at Millbrook Public Library
+A report for the Town Council
+
+Summary
+
+Millbrook Public Library closes at 5pm on weekdays, which is before most working residents and many students can reach it. This report looks at whether the library should stay open until 8pm on some or all weekday evenings. It draws on the library's own visitor counts, a survey of residents carried out in the spring, and the experience of three nearby towns that have already extended their hours.
+
+The main findings are these:
+
+- Demand is real but uneven. Nearly half of the residents who answered the survey said they would use the library after 5pm, and most of them preferred Tuesdays and Thursdays.
+- The cost is modest. Opening two evenings a week would add about six percent to the library's staffing budget.
+- The risks are manageable. The towns that extended their hours saw steady evening use within a year, and none has reversed the decision.
+
+We recommend a twelve-month trial of opening until 8pm on Tuesdays and Thursdays, with a review after six months. The rest of this report sets out the evidence behind that recommendation, the options we considered, what each would cost, and how the trial should be judged.
+
+1. Background
+
+The library has kept the same opening hours since 2009: 9am to 5pm from Monday to Friday, and 9am to 1pm on Saturday. Those hours were set when most visitors were retired residents and parents with young children, who came during the day.
+
+The town has changed since then. The new housing east of the river has brought in several hundred households in which every adult works, many of them in the city. The college on Station Road has grown, and its students have told us that they have nowhere quiet to study once the college building closes at 4.30pm. At the same time, the library has taken on work that it did not do in 2009. It now lends laptops, runs job clubs and helps residents to fill in forms that can only be completed online.
+
+Residents have noticed the gap. In each of the last three years, opening hours have been the most common subject of the comments left in the library's suggestion box. The council's own consultation on the town plan last year heard the same thing: people value the library, but many of them cannot get to it.
+
+The council asked for this report in January. It asked three questions. Who would use the library in the evening? What would it cost? And what has happened in towns that have already tried it?
+
+2. How the library is used today
+
+The library counts visitors with a sensor at the main door. Over the past year it recorded just under 96,000 visits, or about 310 on a typical weekday. The pattern through the day is striking. Visits rise steadily during the morning, dip at lunchtime and then climb to their highest point between 3pm and 5pm, when the schools and the college finish. On most afternoons the reading room is full by 4pm, and staff regularly have to ask people to leave at closing time while they are still working.
+
+Saturday mornings tell a similar story. Although the library is open for only four hours, Saturday brings in more visitors per hour than any weekday. Many of them are people who work during the week, and a third of all new library cards are issued on Saturdays.
+
+The library's loans show the same shift. Borrowing of printed books has fallen slowly for a decade, but it has been more than replaced by other uses. Last year residents booked the public computers 14,200 times and the two meeting rooms on 610 occasions, and the job club that meets on Wednesday afternoons had a waiting list for most of the year. These are the services that working residents ask about most often, and they are the ones that are hardest to use in a lunch break.
+
+Taken together, these figures suggest that the library is busiest at exactly the moments when it is about to close. The next section looks at who is being turned away, and what they told us they would do with more time.
+
+3. Who would come in the evening
+
+In March we sent a short survey to every household in the town and left paper copies in the library, the leisure center and the doctors' surgery. We received 1,140 replies, which is roughly one for every nine households. The people who replied were older than the town as a whole, so we have weighted the answers by age group before drawing conclusions from them.
+
+Forty-six percent said that they would visit the library after 5pm at least once a month if it were open. Among residents aged 18 to 34 the figure was seventy-one percent, and among those with a job in the city it was higher still. The evenings asked for most were Tuesday and Thursday, and the reasons they gave most often were study, the computers and somewhere quiet to read.
+"""

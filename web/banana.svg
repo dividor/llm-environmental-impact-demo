@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sample-image" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="A drawing of a banana lying on a table">
+  <defs>
+    <linearGradient id="banana-wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7FAFC"/>
+      <stop offset="1" stop-color="#E4EDF4"/>
+    </linearGradient>
+    <linearGradient id="banana-table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C9D9E6"/>
+      <stop offset="1" stop-color="#DCE7EF"/>
+    </linearGradient>
+    <linearGradient id="banana-skin" x1="0.8" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FFE869"/>
+      <stop offset="1" stop-color="#F8C829"/>
+    </linearGradient>
+    <linearGradient id="banana-stem" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8A7A2E"/>
+      <stop offset="1" stop-color="#D9C544"/>
+    </linearGradient>
+    <filter id="banana-blur" x="-20%" y="-150%" width="140%" height="400%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <clipPath id="banana-clip">
+      <path d="M742 262C712 390 590 520 430 548C340 564 250 560 186 548C166 560 158 584 168 600C260 672 400 716 530 706C690 694 836 560 806 282Z"/>
+    </clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#banana-wall)"/>
+  <rect y="700" width="1024" height="324" fill="url(#banana-table)"/>
+  <ellipse cx="500" cy="812" rx="350" ry="40" fill="#2C3E50" opacity="0.28" filter="url(#banana-blur)"/>
+  <g transform="translate(22 96)">
+    <path d="M742 262C752 230 770 196 786 168L840 186C826 214 812 250 806 282Z" fill="url(#banana-stem)" stroke="#6E5F22" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M786 168L840 186L847 170L795 152Z" fill="#5A4A1E" stroke="#5A4A1E" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M742 262C712 390 590 520 430 548C340 564 250 560 186 548C166 560 158 584 168 600C260 672 400 716 530 706C690 694 836 560 806 282Z" fill="url(#banana-skin)"/>
+    <g clip-path="url(#banana-clip)" fill="none" stroke-linecap="round">
+      <path d="M168 600C260 672 400 716 530 706C690 694 836 560 806 282" stroke="#EBA91C" stroke-width="96" opacity="0.5"/>
+      <path d="M742 262C712 390 590 520 430 548C340 564 250 560 186 548" stroke="#FFF6B8" stroke-width="44" opacity="0.75"/>
+      <path d="M776 296C770 500 600 640 420 632C320 628 240 606 180 576" stroke="#D9981A" stroke-width="5" opacity="0.75"/>
+      <g fill="#9A6B1B" stroke="none" opacity="0.55">
+        <ellipse cx="610" cy="600" rx="9" ry="6" transform="rotate(-30 610 600)"/>
+        <ellipse cx="505" cy="662" rx="7" ry="5" transform="rotate(-8 505 662)"/>
+        <ellipse cx="700" cy="500" rx="6" ry="4" transform="rotate(-50 700 500)"/>
+        <ellipse cx="352" cy="610" rx="6" ry="4" transform="rotate(10 352 610)"/>
+        <ellipse cx="748" cy="380" rx="5" ry="4"/>
+      </g>
+    </g>
+    <path d="M742 262C712 390 590 520 430 548C340 564 250 560 186 548C166 560 158 584 168 600C260 672 400 716 530 706C690 694 836 560 806 282Z" fill="none" stroke="#C48A12" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M190 546C162 536 132 562 138 590C143 608 158 610 172 602C162 584 170 562 190 546Z" fill="#5A4A1E" stroke="#5A4A1E" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+</svg>

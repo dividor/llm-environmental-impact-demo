@@ -1,0 +1,416 @@
+/* Evidence Lab typography and steel-blue palette, as in the PDF parsing report. */
+:root {
+  --font-body: 'Open Sans', sans-serif;
+  --font-heading: 'Poppins', sans-serif;
+  --primary: #4b778d;
+  --primary-dark: #3f637b;
+  --text: #2c3e50;
+  --muted: #5c6766;
+  --page: #fafbfc;
+  --surface: #ffffff;
+  --subtle: #f1f4f4;
+  --tint: #eaf1f5;
+  --border: #d1d9d7;
+  --border-light: #e8eceb;
+  /* Range bars: the chosen row, and every other row (3.8:1 on white). */
+  --bar-selected: #3f637b;
+  --bar-other: #71858f;
+  /* The pale strip a range bar sits on, and the same strip on the chosen row. */
+  --track: #edf0f1;
+  --track-chosen: #d6e2e9;
+  /* Alternating tints that show where one token ends and the next begins. */
+  --token-a: #dfeaf1;
+  --token-b: #f5ebd6;
+  /* The light around the bulb in the light-bulb banner. */
+  --glow: #f8c829;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { font: 16px/1.6 var(--font-body); margin: 0; color: var(--text); background: var(--page); }
+main { padding: 32px 32px 64px; max-width: 1240px; margin: auto; min-width: 0; }
+/* The padding makes a link in a sentence at least 24px tall to tap, without moving the lines. */
+a { color: var(--primary-dark); text-underline-offset: 3px; padding: 3px 0; }
+h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; line-height: 1.3; }
+h1 { font-size: clamp(24px, 2.6vw, 34px); letter-spacing: -.02em; margin: 0 0 6px; }
+button, select { font-family: var(--font-heading); }
+code { background: var(--subtle); padding: 2px 4px; border-radius: 3px; font-size: .92em; }
+pre { background: var(--subtle); padding: 14px; border-radius: 6px; overflow-x: auto; font-size: 13.5px; line-height: 1.5; }
+pre code { background: none; padding: 0; }
+.lede { font-size: 16px; margin: 0; }
+.note { font-size: 14px; color: var(--muted); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+table { border-collapse: collapse; background: white; font-size: 14px; width: 100%; margin: 12px 0; }
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-light); }
+th { background: var(--subtle); font-family: var(--font-heading); font-weight: 600; }
+td { font-variant-numeric: tabular-nums; }
+.table-scroll { overflow-x: auto; }
+/* A long table scrolls inside its own box, with its headings kept in view. */
+.table-scroll.tall { max-height: 420px; overflow-y: auto; }
+.table-scroll.tall table { margin: 0; }
+.table-scroll.tall th { position: sticky; top: 0; }
+
+.card { --card-pad: 20px; background: var(--surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 20px; min-width: 0; }
+.band { margin-top: 44px; }
+.band > h2 { font-size: 22px; margin: 0 0 14px; }
+
+/* ---- The task: tasks to pick from, and three settings. */
+.ask { display: flex; flex-direction: column; gap: 10px; margin: 20px 0 14px; }
+.ask h2 { font: 600 13px var(--font-heading); color: var(--muted); margin: 0; }
+/* The task's heading, with how many times the task is done at the right-hand end of its row. */
+.ask-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ask-head .times { margin-left: auto; }
+.info-button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.info-button:hover .info { background: var(--primary-dark); border-color: var(--primary-dark); color: white; }
+/* Every tile is as tall as the tallest one, whichever row it is in. */
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+/* Where the tiles fit on one row, they share the full width, so the row is as wide as the table below. */
+@media (min-width: 720px) {
+  .tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+.tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 9px; border: 1px solid var(--border); border-radius: 12px; background: white; color: var(--text); font: 600 12.5px/1.25 var(--font-heading); text-align: center; cursor: pointer; }
+/* Every picture on the page is a line drawing in the color of the text around it. */
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.tile svg { width: 26px; height: 26px; color: var(--primary-dark); }
+/* How many times the task is done, kept in one piece in front of the task's name. A word with a hyphen is too. */
+.tile-times { white-space: nowrap; }
+.tile:hover { border-color: var(--primary); background: var(--tint); }
+.tile[aria-pressed="true"] { background: var(--primary-dark); border-color: var(--primary-dark); color: white; }
+.tile[aria-pressed="true"] svg { color: white; }
+/* The two settings share a row where they fit, each filling half of it, so the row is as wide as the table below. */
+.extras { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.extras label { flex: 1 1 280px; white-space: nowrap; }
+.extras select { flex: 1 1 0; }
+.extras label, .ask-head label { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); }
+select { font-size: 14px; font-weight: 600; min-height: 36px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; background: white; color: var(--text); min-width: 0; max-width: 100%; }
+select:disabled { opacity: .6; cursor: not-allowed; }
+.more summary { cursor: pointer; width: fit-content; padding: 4px 0; font-size: 13.5px; font-weight: 600; color: var(--primary-dark); }
+/* What is in each task: the pop-up the i beside "Task" opens has a tab for each one. */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 22px; border-bottom: 1px solid var(--border-light); }
+.tab { min-height: 32px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 16px; background: white; color: var(--text); font: 600 12.5px/1.25 var(--font-heading); cursor: pointer; }
+.tab:hover { border-color: var(--primary); background: var(--tint); }
+.tab[aria-selected="true"] { background: var(--primary-dark); border-color: var(--primary-dark); color: white; }
+.legend { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.legend[hidden] { display: none; }
+/* The two colors of the tokens, as a key. */
+.legend .tok { display: inline-block; width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; border-radius: 3px; background: var(--token-a); }
+.legend .tok.alt { margin-right: 6px; background: var(--token-b); }
+.chat { margin-top: 6px; padding: 14px 16px; background: var(--page); border: 1px solid var(--border-light); border-radius: 10px; }
+.said { margin: 0; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.said.question { font-weight: 700; margin-bottom: 10px; }
+/* The example picture for the image task: a square that fits the pop-up. */
+.sample-image { display: block; width: min(100%, 380px); height: auto; margin: 0 0 10px; border: 1px solid var(--border-light); border-radius: 8px; }
+.said + .said.question { margin-top: 16px; }
+#question-meta strong { color: var(--text); }
+#example-note { margin: 8px 0 0; }
+.chat.show-tokens .tok { background: var(--token-a); border-radius: 3px; }
+.chat.show-tokens .tok.alt { background: var(--token-b); }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin-top: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.check input { width: 24px; height: 24px; margin: 0; accent-color: var(--primary-dark); }
+.check[hidden] { display: none; }
+
+/* ---- The league table: one row for each model, highest estimate first. */
+.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 0; margin: 0; min-width: 0; overflow: hidden; }
+.segmented label { position: relative; cursor: pointer; }
+.segmented input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segmented span { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 13px; font: 600 13px var(--font-heading); background: white; }
+.segmented svg { width: 16px; height: 16px; }
+.segmented label + label span { border-left: 1px solid var(--border); }
+.segmented input:checked + span { background: var(--primary-dark); color: white; }
+.segmented input:focus-visible + span { outline: 3px solid var(--primary); outline-offset: -3px; }
+
+.unit-note { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.unit-note[hidden] { display: none; }
+.unit-note:not([hidden]) + .unit-note { margin-top: 4px; }
+/* What the figures are measured in: a picture, a heading and one or two sentences. */
+.unit-banner { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 12px; margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--tint); }
+.unit-emoji { position: relative; grid-row: 1 / 3; align-self: center; font-size: 30px; line-height: 1; }
+.unit-title { font: 600 15.5px/1.35 var(--font-heading); }
+.unit-banner .unit-text { margin: 0; font-size: 14px; line-height: 1.5; }
+/* One banner for each way of writing each measure, all in the same place. Only the one in use is seen. The box
+   is as tall as the tallest of them, so the table below stays where it is when the units or the measure change. */
+.unit-banners { display: grid; margin-top: 12px; }
+.unit-banners .unit-banner { grid-area: 1 / 1; margin: 0; visibility: hidden; }
+.unit-banners .unit-banner.shown { visibility: visible; }
+/* The picture of the banner in use moves a little, rests, and moves again. It starts afresh each time its
+   banner comes into view. Only the picture moves: the banner keeps its size, so nothing below it shifts.
+   Distances are in em, so a picture moves as far for its size on a phone as on a desktop.
+   A device set to reduce motion shows the pictures still. */
+/* The cow's two puffs are drawn over the picture, so they take up no room. The dog and its bark share one
+   box, as wide as the wider of the two, so the bark never reaches the heading beside it. The dog keeps to
+   the left of that box, in line with the pictures of the other banners. The puffs and the
+   bark are unseen until their motion plays, so a device set to reduce motion shows a plain cow and dog. */
+.moves-puff::before, .moves-puff::after { content: ''; position: absolute; width: 0.26em; height: 0.26em; border-radius: 50%; background: var(--bar-other); box-shadow: 0.15em -0.07em 0 -0.02em var(--bar-other), -0.13em -0.08em 0 -0.04em var(--bar-other); opacity: 0; }
+.moves-puff::before { left: -0.06em; top: 0.22em; }
+/* The second puff starts at the very back of the cow and drifts further back, so the cow keeps a little
+   room behind it: the puff never reaches the heading. */
+.moves-puff { margin-right: 0.3em; }
+.moves-puff::after { right: -0.12em; top: 0.42em; }
+.moves-woof { display: grid; align-items: center; justify-items: start; }
+.moves-woof > .unit-face, .moves-woof::after { grid-area: 1 / 1; }
+.moves-woof::after { content: attr(data-shout); font: 700 13px/1 var(--font-heading); color: var(--primary-dark); white-space: nowrap; transform: rotate(-6deg); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .shown > .moves-flicker { animation: flicker 3.2s linear infinite; }
+  .shown > .moves-rise { animation: rise 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+  .shown > .moves-swirl { animation: swirl 3.6s ease-in-out infinite; }
+  .shown > .moves-glow { animation: glow 2.6s ease-in-out infinite; }
+  .shown > .moves-drive { animation: drive 3.4s ease-in-out infinite; }
+  .shown > .moves-drip { animation: drip 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+  .shown > .moves-throb { animation: throb 3s ease-in-out infinite; }
+  .shown > .moves-puff::before { animation: burp 4.4s ease-out infinite; }
+  .shown > .moves-puff::after { animation: toot 4.4s ease-out infinite; }
+  .shown > .moves-woof > .unit-face { animation: hush 6s ease-in-out infinite; }
+  .shown > .moves-woof::after { animation: woof 6s ease-in-out infinite; }
+}
+/* The lightning bolt flickers twice, then flashes. */
+@keyframes flicker {
+  0%, 8%, 16%, 30%, 100% { opacity: 1; transform: scale(1); }
+  4%, 12% { opacity: 0.2; transform: scale(1); }
+  22% { opacity: 1; transform: scale(1.3); }
+}
+/* The thermometer swells from its bulb, as if warming up. */
+@keyframes rise {
+  0%, 55%, 100% { transform: scale(1); }
+  25%, 35% { transform: scale(1.22); }
+}
+/* The test tube is swirled from side to side. */
+@keyframes swirl {
+  0%, 50%, 100% { transform: rotate(0deg); }
+  10%, 30% { transform: rotate(-16deg); }
+  20%, 40% { transform: rotate(16deg); }
+}
+/* The light bulb dims and brightens. */
+@keyframes glow {
+  0%, 100% { filter: brightness(0.8) drop-shadow(0 0 0 transparent); }
+  50% { filter: brightness(1.2) drop-shadow(0 0 0.25em var(--glow)); }
+}
+/* The car rolls forward over a few bumps, then rolls back. */
+@keyframes drive {
+  0%, 60%, 100% { transform: translate(0, 0); }
+  8% { transform: translate(-0.05em, -0.07em); }
+  16% { transform: translate(-0.1em, 0); }
+  24% { transform: translate(-0.15em, -0.07em); }
+  32% { transform: translate(-0.2em, 0); }
+  40% { transform: translate(-0.22em, -0.05em); }
+  48% { transform: translate(-0.22em, 0); }
+}
+/* The drop falls, lands with a squash, bounces once, then fades before the next one falls. */
+@keyframes drip {
+  0% { transform: translateY(-0.3em) scale(0.9, 1.1); opacity: 0; }
+  10% { opacity: 1; }
+  26% { transform: translateY(0) scale(1, 1); }
+  32% { transform: translateY(0) scale(1.25, 0.75); }
+  44% { transform: translateY(-0.14em) scale(0.95, 1.05); }
+  54% { transform: translateY(0) scale(1.12, 0.88); }
+  62%, 90% { transform: translateY(0) scale(1, 1); opacity: 1; }
+  100% { transform: translateY(0) scale(1, 1); opacity: 0; }
+}
+/* The brain pulses twice, like a thought. */
+@keyframes throb {
+  0%, 24%, 48%, 100% { transform: scale(1); }
+  12% { transform: scale(1.22); }
+  36% { transform: scale(1.12); }
+}
+/* A puff leaves the cow's mouth: it grows, drifts up and away, and fades. */
+@keyframes burp {
+  0%, 6% { opacity: 0; transform: translate(0, 0) scale(0.3); }
+  10%, 22% { opacity: 1; }
+  36%, 100% { opacity: 0; transform: translate(-0.1em, -0.2em) scale(1.25); }
+}
+/* A little later a second puff leaves the cow's other end. */
+@keyframes toot {
+  0%, 46% { opacity: 0; transform: translate(0, 0) scale(0.3); }
+  50%, 62% { opacity: 1; }
+  76%, 100% { opacity: 0; transform: translate(0.12em, -0.14em) scale(1.2); }
+}
+/* The dog gives way to its bark and comes back. A little later it barks twice, quickly, and comes back again.
+   The dog stays out of sight between the two quick barks. */
+@keyframes hush {
+  0%, 5%, 23%, 43%, 67%, 100% { opacity: 1; }
+  8%, 20%, 46%, 64% { opacity: 0; }
+}
+@keyframes woof {
+  0%, 5% { opacity: 0; transform: rotate(-6deg) scale(0.5); }
+  9% { opacity: 1; transform: rotate(-6deg) scale(1.1); }
+  11%, 19% { opacity: 1; transform: rotate(-6deg) scale(1); }
+  23%, 44% { opacity: 0; transform: rotate(-6deg) scale(0.5); }
+  47% { opacity: 1; transform: rotate(-6deg) scale(1.1); }
+  51% { opacity: 1; transform: rotate(-6deg) scale(1); }
+  53.5% { opacity: 0; transform: rotate(-6deg) scale(0.8); }
+  56% { opacity: 1; transform: rotate(-6deg) scale(1.1); }
+  60% { opacity: 1; transform: rotate(-6deg) scale(1); }
+  64%, 100% { opacity: 0; transform: rotate(-6deg) scale(0.5); }
+}
+.plot { --rank: 22px; --name: 280px; --value: 132px; --info: 22px; --gap: 12px; --pad: 8px; margin-top: 16px; }
+.axis, .row { display: grid; grid-template-columns: var(--rank) var(--name) minmax(0, 1fr) max(132px, var(--value)) var(--info); column-gap: var(--gap); padding: 0 var(--pad); }
+.axis { height: 20px; font-size: 12px; color: var(--muted); }
+.ticks { position: relative; grid-column: 3; }
+.ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ticks span:first-child { transform: none; }
+.ticks span.end { transform: translateX(-100%); }
+/* The unit as a heading over the figures' column. Only narrow screens show it: wider ones write the unit in every row. */
+.axis-unit { display: none; }
+.row { align-items: center; width: 100%; min-height: 30px; border: 0; border-radius: 6px; background: none; color: var(--text); font: 400 14px/20px var(--font-body); text-align: left; cursor: pointer; }
+.row:hover { background: var(--tint); }
+.rank { font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.row-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.row-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-tag { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.row-tag:empty { display: none; }
+/* The mark on a model that EcoLogits doesn't list, and the line under the table that explains it. */
+.inferred { display: inline-flex; align-items: center; justify-content: center; flex: none; align-self: center; width: 18px; height: 18px; border: 1.5px dashed var(--muted); border-radius: 50%; color: var(--muted); font: 700 13px/1 var(--font-body); }
+.key { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.key[hidden] { display: none; }
+.figures { white-space: nowrap; }
+.row-value { font-size: 13px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.track { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--track); }
+.range { position: absolute; top: 0; bottom: 0; min-width: 4px; border-radius: 4px; background: var(--bar-other); transition: left .35s ease, width .35s ease; }
+.row:hover .track { background: var(--track-chosen); }
+.row:hover .range { background: var(--bar-selected); }
+/* The i that opens how a figure is worked out. */
+/* Image models with no estimate, listed under the bars: the same rows, with a dashed line where a bar would be. */
+.unestimated { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border-light); }
+.unestimated-title { margin: 0 0 6px; padding: 0 var(--pad); font-size: 13px; line-height: 1.5; color: var(--muted); }
+.unestimated-title strong { color: var(--text); }
+/* A maker's name stands over its models, in line with their names. */
+.maker { margin: 8px 0 0; padding-left: calc(var(--pad) + var(--rank) + var(--gap)); font: 600 12px/20px var(--font-heading); color: var(--muted); }
+.track.none { height: 0; border-top: 2px dashed var(--border); border-radius: 0; background: none; }
+.row:hover .track.none { background: none; }
+.row.bare .row-value { color: var(--muted); }
+.info { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1.5px solid var(--primary); border-radius: 50%; color: var(--primary-dark); font: italic 700 12px/1 Georgia, 'Times New Roman', serif; }
+.row:hover .info { background: var(--primary-dark); border-color: var(--primary-dark); color: white; }
+.lede .info { vertical-align: -3px; margin: 0 1px; }
+
+/* ---- How one figure is worked out. */
+.detail { width: min(640px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 12px 40px rgb(44 62 80 / .25); }
+.detail[open] { display: flex; flex-direction: column; }
+/* The task pop-up keeps one size on every tab, so it doesn't jump when a tab holds less. */
+#question { height: min(800px, calc(100% - 24px)); }
+#question .detail-body { flex: 1 1 auto; }
+.detail::backdrop { background: rgb(44 62 80 / .45); }
+.detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 12px 22px; border-bottom: 1px solid var(--border-light); }
+.detail-head h2 { font-size: 21px; margin: 0; }
+.close { flex: none; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: white; color: var(--text); font: 400 22px/1 var(--font-body); cursor: pointer; }
+.close:hover { border-color: var(--primary); background: var(--tint); }
+.detail-body { overflow-y: auto; padding: 14px 22px 20px; }
+.meta { margin: 0 0 6px; font-size: 13.5px; color: var(--muted); }
+.why { margin: 0 0 6px; font-size: 13.5px; }
+.more p, .more ul { font-size: 13.5px; margin: 6px 0; }
+.more ul { padding-left: 20px; }
+/* The padding makes each link in the pop-up at least 24px tall, so it is easy to tap. */
+.measure, .sources { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+.measure-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
+.measure h3 { display: flex; align-items: center; gap: 6px; font-size: 15px; margin: 0; }
+.measure h3 svg, .part svg { width: 18px; height: 18px; color: var(--primary-dark); }
+.total { font: 600 19px/1.3 var(--font-heading); margin: 0; font-variant-numeric: tabular-nums; }
+.equiv { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); }
+.parts { font-size: 13.5px; margin: 10px 0 0; }
+.parts th, .parts td { padding: 6px 8px; }
+.parts thead th { font-size: 12.5px; }
+.parts td, .parts thead th + th { text-align: right; white-space: nowrap; }
+.parts thead th + th { white-space: normal; }
+.parts tbody th { background: none; font: 400 13.5px/1.4 var(--font-body); }
+.parts tbody th small { display: block; font-size: 12.5px; color: var(--muted); }
+.parts tbody th small:empty { display: none; }
+/* Each part of a total starts with its picture. */
+.part { display: flex; align-items: flex-start; gap: 8px; }
+.part svg { margin-top: 1px; }
+.part-words { min-width: 0; }
+.parts .sum th, .parts .sum td { font-weight: 700; border-bottom: 0; }
+.sources h3 { font-size: 15px; margin: 0 0 4px; }
+.sources ul { list-style: none; margin: 0; padding: 0; font-size: 13.5px; line-height: 1.9; }
+.sources li { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 0 10px; align-items: start; }
+.sources strong { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.sources strong svg { width: 16px; height: 16px; color: var(--primary-dark); }
+.sources .note { font-size: 12.5px; margin: 8px 0 0; }
+/* The caveats pop-up: a few paragraphs to read. */
+.prose { font-size: 14.5px; }
+.prose p { margin: 0 0 10px; }
+.prose ul { margin: 0 0 10px; padding-left: 20px; }
+.prose li { margin-bottom: 8px; }
+/* The reminder that this page is independent: the same box as the units' banner, in the caveats and the footer. */
+.prose .notice { margin: 0 0 14px; }
+
+/* ---- Extra info. */
+.fold { padding: 0; margin-bottom: 10px; }
+.fold summary { cursor: pointer; padding: 14px 20px; font: 600 15px var(--font-heading); }
+.fold > :not(summary) { margin-left: 20px; margin-right: 20px; }
+.fold > :last-child { margin-bottom: 20px; }
+.fold ul { padding-left: 20px; }
+.fold li { margin-bottom: 6px; }
+
+@media (max-width: 900px) {
+  /* Narrow rows: the name has a line to itself, and under it comes the bar with its figures at the end, so
+     neither the name nor the figures ever wrap and the bar keeps most of the width. The unit is written
+     once, over the figures' column. Screen readers still read the unit on every row. */
+  .axis, .row { grid-template-columns: var(--rank) minmax(0, 1fr) var(--value); column-gap: 8px; }
+  .ticks { grid-column: 1 / 3; }
+  .row { row-gap: 2px; padding: 6px var(--pad) 8px; }
+  .row-name { grid-column: 2 / 4; grid-row: 1; flex-wrap: nowrap; padding-right: 30px; }
+  .row-tag { flex: none; white-space: nowrap; }
+  .row .info { grid-column: 3; grid-row: 1; justify-self: end; }
+  .row .track { grid-column: 1 / 3; grid-row: 2; }
+  .row-value { grid-column: 3; grid-row: 2; }
+  .row-unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .axis-unit { display: block; grid-column: 3; text-align: right; white-space: nowrap; }
+  /* A row with no bar is its name alone here: the line above the list says there is no estimate. */
+  .row.bare { padding: 4px var(--pad); }
+  .row.bare .track, .row.bare .row-value { display: none; }
+  .maker { padding-left: calc(var(--pad) + var(--rank) + 8px); }
+}
+/* Too narrow for the two switches to share a row. The measure becomes a strip of tabs across the top of
+   the card and the units sit under it, so the two rows don't look like one control shown twice. */
+@media (max-width: 759px) {
+  .card-head { display: block; }
+  .segmented { display: flex; }
+  .segmented label { flex: 1 1 auto; }
+  .segmented span { justify-content: center; padding: 4px 8px; }
+  #metric { margin: calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)) 12px; border-width: 0 0 1px; border-color: var(--border-light); border-radius: 9px 9px 0 0; }
+  #metric span { min-height: 44px; }
+  #metric input:not(:checked) + span { background: var(--page); }
+  /* On a phone a tag is cut to its first word, "Medium" or "Open", so that it stays on the name's line. */
+  .tag-more { display: none; }
+}
+/* The narrowest phones: the units' buttons close up, then give up their icons, so that no label wraps. */
+@media (max-width: 374px) {
+  #units span { gap: 4px; padding: 4px 5px; }
+}
+@media (max-width: 349px) {
+  #units svg { display: none; }
+  /* No room here for "Open" after a long name. An image model keeps its setting, which tells its rows apart. */
+  .row-tag:not(.setting) { display: none; }
+}
+/* The longest names with no bar need the whole line on the narrowest phones. */
+@media (max-width: 359px) {
+  .row.bare { font-size: 13px; }
+  .row.bare .rank { display: none; }
+  .row.bare .row-name { grid-column: 1 / 4; }
+  .maker { padding-left: var(--pad); }
+}
+@media (max-width: 600px) {
+  main { padding: 20px 16px 48px; }
+  .card { --card-pad: 16px; padding: 16px; }
+  .band > h2 { font-size: 20px; }
+  select { font-size: 16px; }
+  /* On a phone a banner's picture sits beside its heading, so the sentences under it get the full width. */
+  .unit-banner { column-gap: 8px; }
+  .unit-emoji { grid-row: 1; font-size: 20px; }
+  .moves-woof::after { font-size: 12px; }
+  .unit-banner .unit-text { grid-column: 1 / -1; }
+  .extras label { flex: 1 1 140px; flex-direction: column; align-items: stretch; gap: 2px; white-space: normal; }
+  .extras select { flex: none; }
+  .table-scroll.tall th, .table-scroll.tall td { padding: 8px; }
+  .detail-head { padding: 12px 12px 10px 16px; }
+  .tabs { padding: 8px 16px; }
+  .detail-body { padding: 12px 16px 16px; }
+  .fold summary { padding: 14px 16px; }
+  .fold > :not(summary) { margin-left: 16px; margin-right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .range { transition: none; }
+}

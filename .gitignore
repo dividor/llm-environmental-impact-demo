@@ -1,0 +1,22 @@
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+.DS_Store
+._*
+dist/
+*.egg-info/
+node_modules/
+# Article drafts stay out of Git.
+blog/
+# The update report is written fresh each time it is run.
+outputs/update-report.md
+# What CI writes for its dependency scan and bill of materials.
+requirements-audit.txt
+requirements-sbom.txt
+sbom-python.json

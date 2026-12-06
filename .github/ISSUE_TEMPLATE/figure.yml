@@ -1,0 +1,32 @@
+name: A figure or a source looks wrong
+description: A number on the page, a model's stand-in or a linked source is wrong or out of date
+title: "[Figure]: "
+labels: ["figure", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every figure on the page comes from EcoLogits or from a linked source. Tell us which figure, and what the
+        source says now.
+
+  - type: textarea
+    id: where
+    attributes:
+      label: Which figure
+      description: The task, the model, the country and the unit, with the number the page shows.
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: What the source says
+      description: A link, and the figure or words it gives.
+    validations:
+      required: true
+
+  - type: textarea
+    id: check
+    attributes:
+      label: What `uv run check-links` printed, if you ran it
+      render: shell
