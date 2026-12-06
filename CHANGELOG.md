@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Count water in golden retrievers when Comedy units are picked: how many would drink that much in a day,
+  at 1.92 liters each, instead of how long one dog takes to drink it.
+- Move the everyday units (light-bulb time, car distance, drops to buckets, brain power, cow gas and golden
+  retrievers) from the page's script into `web/figures.js`, and test each of them in Node.
+
 ## 0.1.0
 
 - Build a single-file interactive page of EcoLogits 0.12.0 estimates for text, image and video models, by task,
