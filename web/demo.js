@@ -13,7 +13,9 @@
   'use strict';
   const DATA = __DEMO_DATA__;
   // The page's arithmetic and the way it writes numbers are in figures.js, which the build puts above this script.
-  const {DEFAULT_ZONE, figure, whole, span, compared, listed, niceStep, step, estimate, split} = demoFigures(DATA.zones);
+  const {
+    DEFAULT_ZONE, TIME_STEPS, figure, whole, span, compared, listed, niceStep, step, estimate, split, everydayUnit, everyday,
+  } = demoFigures(DATA.zones);
   const WORLD = 'WOR';
   // The page works in Wh, grams and mL. EcoLogits gives kWh, kg and liters.
   const MEASURES = {
@@ -81,24 +83,6 @@
     tag: ['M4 4h8l8 8-8 8-8-8z', 'M8.5 8.5h.01'],
   };
   const ZONE_NAMES = Object.fromEntries(DATA.regions.map(region => [region.code, region.label]));
-  // Everyday comparisons: [use below this amount, size of one, plural, singular].
-  const TIME_STEPS = [[90, 1, 'seconds', 'second'], [5400, 60, 'minutes', 'minute'], [172800, 3600, 'hours', 'hour'],
-    [63072000, 86400, 'days', 'day'], [Infinity, 31536000, 'years', 'year']];
-  const ROAD_STEPS = [[1, 0.01, 'centimeters', 'centimeter'], [1000, 1, 'meters', 'meter'], [Infinity, 1000, 'kilometers', 'kilometer']];
-  const WATER_STEPS = [[10, 0.05, 'drops', 'drop'], [500, 5, 'teaspoons', 'teaspoon'], [25000, 250, 'glasses', 'glass'],
-    [Infinity, 10000, 'buckets', 'bucket']];
-  // The US EPA's average gasoline car emits about 400 grams of CO2 a mile.
-  const GRAMS_PER_METER = 400 / 1609.344;
-  // One cow belches about 220 pounds of methane a year, and methane warms the air 28 times as much as
-  // CO2 (UC Davis, 2019). Another 1 to 3 percent of a cow's methane leaves from its other end (Dressler
-  // et al., Translational Animal Science, 2024), counted here as 2 percent. In all a cow gives off
-  // about 224 pounds a year, 2,851 kg of CO2e, so one gram takes a cow about 11 seconds.
-  const COW_OTHER_END_SHARE = 0.02;
-  const COW_SECONDS_PER_GRAM = 365 * 86400 / (220 / (1 - COW_OTHER_END_SHARE) * 453.59237 * 28);
-  // An adult dog needs about one ounce of water a day for each pound it weighs, and a golden retriever
-  // weighs 55 to 75 pounds (American Kennel Club). A 65-pound dog needs 65 US fluid ounces a day,
-  // 1.92 liters: 1 mL every 45 seconds.
-  const DOG_SECONDS_PER_ML = 86400 / (65 * 29.5735295625);
   // The banner above the table while Scientific is picked: a picture, how the picture moves, a heading
   // and what the unit is. The stylesheet holds one motion for each name.
   const SCIENTIFIC = {
@@ -118,22 +102,22 @@
       note: () => ['A milliliter (mL) is a thousandth of a liter. A teaspoon holds about 5 mL.'],
     },
   };
-  // Other ways to write a figure than in Wh, grams and mL. For each measure: what one Wh, gram or mL
-  // comes to, the units to count that in, the banner above the table (a picture, how the picture moves,
-  // a heading and what the figures are, with the source of the comparison), and the sentence in a
-  // model's pop-up. A banner with a shout swaps its picture for that word for a moment.
+  // Other ways to write a figure than in Wh, grams and mL. For each measure: the banner above the table
+  // (a picture, how the picture moves, a heading and what the figures are, with the source of the
+  // comparison), and the sentence in a model's pop-up. What one Wh, gram or mL comes to in each of
+  // these units is in figures.js, under the same names.
+  // A banner with a shout swaps its picture for that word for a moment.
   // A banner's heading fits one line on a phone and its sentences fit three, so the banner stays small.
   const UNITS = {
     real: {
-      // A 100-watt bulb runs for 36 seconds on 1 Wh.
       energy: {
-        per: 36, steps: TIME_STEPS, emoji: '💡', motion: 'glow',
+        emoji: '💡', motion: 'glow',
         title: 'Measured in light-bulb time.',
         note: () => ['Each figure is how long a 100-watt light bulb would stay lit on the same energy.'],
         said: text => `Lights a 100-watt light bulb for ${text}`,
       },
       gwp: {
-        per: 1 / GRAMS_PER_METER, steps: ROAD_STEPS, emoji: '🚗', motion: 'drive',
+        emoji: '🚗', motion: 'drive',
         title: 'Measured in car distance.',
         note: () => [
           'An average gasoline car emits about 400 grams of CO₂ a mile (', sourceOf('car'),
@@ -142,16 +126,15 @@
         said: text => `A gasoline car driving ${text}`,
       },
       water: {
-        per: 1, steps: WATER_STEPS, emoji: '💧', motion: 'drip',
+        emoji: '💧', motion: 'drip',
         title: 'Measured in drops to buckets.',
         note: () => ['A drop is 0.05 mL, a teaspoon 5 mL, a glass 250 mL and a bucket 10 liters.'],
         said: text => `${text} of water`,
       },
     },
     comedy: {
-      // A human brain runs on about 20 watts (Balasubramanian, PNAS, 2021): 180 seconds on 1 Wh.
       energy: {
-        per: 180, steps: TIME_STEPS, emoji: '🧠', motion: 'throb',
+        emoji: '🧠', motion: 'throb',
         title: 'Measured in brain power.',
         note: () => [
           'A human brain runs on about 20 watts (', sourceOf('brain', 'PNAS, 2021'),
@@ -160,7 +143,7 @@
         said: text => `Runs a human brain for ${text}`,
       },
       gwp: {
-        per: COW_SECONDS_PER_GRAM, steps: TIME_STEPS, emoji: '🐄', motion: 'puff',
+        emoji: '🐄', motion: 'puff',
         title: 'Measured in cow gas.',
         note: () => [
           'Each figure is how long one cow takes to burp and pass that amount of greenhouse gases (',
@@ -169,13 +152,13 @@
         said: text => `One cow gives off that amount of greenhouse gases in ${text}`,
       },
       water: {
-        per: DOG_SECONDS_PER_ML, steps: TIME_STEPS, emoji: '🐕', motion: 'woof', shout: 'Woof!',
+        emoji: '🐕', motion: 'woof', shout: 'Woof!',
         title: 'Thirsty golden retrievers.',
         note: () => [
-          'Each figure is how long one golden retriever takes to drink that much, at 1.9 liters a day (',
+          'Each figure is how many golden retrievers would drink that much in a day, at 1.9 liters each (',
           sourceOf('dog'), ').',
         ],
-        said: text => `Keeps a golden retriever's water bowl filled for ${text}`,
+        said: text => `A day's drinking water for ${text}`,
       },
     },
   };
@@ -211,14 +194,9 @@
   }
   // The unit the league table is written in: [how many Wh, grams or mL make one, its name, its name for one].
   function tableUnit(measure, value) {
-    const other = UNITS[state.units];
-    if (!other) {
-      const [size, unit] = unitFor(measure, value);
-      return [size, unit, unit];
-    }
-    const {per, steps} = other[measure];
-    const [, size, plural, singular] = steps.find(([limit]) => value * per < limit);
-    return [size / per, plural, singular];
+    if (UNITS[state.units]) return everydayUnit(state.units, measure, value);
+    const [size, unit] = unitFor(measure, value);
+    return [size, unit, unit];
   }
   function amount(measure, low, high) {
     const [size, unit] = unitFor(measure, high);
@@ -273,8 +251,8 @@
   }
   // The comparison under each total in a model's pop-up. It is the comedy one while Comedy is picked.
   function equivalent(measure, low, high) {
-    const {per, steps, said} = (UNITS[state.units] || UNITS.real)[measure];
-    return said(compared(low * per, high * per, steps));
+    const units = UNITS[state.units] ? state.units : 'real';
+    return UNITS[units][measure].said(everyday(units, measure, low, high));
   }
 
   // ---- Reading EcoLogits' figures
