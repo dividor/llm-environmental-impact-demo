@@ -25,6 +25,8 @@
 - Teach the source checker to read a PDF, so the IPCC's errata is checked each week like the other sources.
 - Give a source 90 seconds to start answering in place of 30, so a slow day at one site doesn't fail the
   weekly check. A site that can't be reached still fails after 30 seconds.
+- Show the page in use at the top of the README, link to the live page, and set out what keeps the page up
+  to date by itself (the weekly check, Dependabot and CI) and what still needs a person.
 
 ## 0.1.0
 
