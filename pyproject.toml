@@ -20,7 +20,7 @@ update-report = "llm_impact_demo.updates:main"
 [dependency-groups]
 dev = [
     "pytest>=8.3",
-    "ruff==0.17.5",
+    "ruff==0.17.8",
     # Code quality: the same checks run as pre-commit hooks and in CI.
     "pre-commit>=4.0",
     "mypy>=1.15",
